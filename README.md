@@ -61,14 +61,32 @@ No build tools, npm installs, or compilers are needed:
    ```
    Then visit `http://localhost:8000`.
 
+3. Or run using **Docker**:
+   ```bash
+   # Build Docker image
+   docker build -t emergency-connect .
+
+   # Run container on port 8080
+   docker run -d -p 8080:80 --name emergency-app emergency-connect
+   ```
+   Then visit `http://localhost:8080`.
+
+   Or with **Docker Compose**:
+   ```bash
+   docker compose up -d
+   ```
+
 ---
 
 ## Project Structure
 
 ```
 EmergencyConnect_GreaterNoida/
-├── index.html       # Semantic HTML5 markup with SVG icons, telemetry, and modals
-├── styles.css       # Responsive CSS3 styling, glassmorphism, radar pulse & route animations
-├── app.js           # 100% working ES6+ interactive engine, audio synth, and state management
-└── README.md        # Documentation and user guide
+├── Dockerfile         # Production-ready Nginx Alpine container image
+├── .dockerignore      # Docker build exclusions
+├── docker-compose.yml # 1-command Docker Compose orchestration
+├── index.html         # Semantic HTML5 markup with SVG icons, telemetry, and modals
+├── styles.css         # Responsive CSS3 styling, glassmorphism, radar pulse & route animations
+├── app.js             # 100% working ES6+ interactive engine, audio synth, and state management
+└── README.md          # Documentation and user guide
 ```

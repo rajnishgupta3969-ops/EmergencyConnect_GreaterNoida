@@ -1,0 +1,13 @@
+{
+  "name": "emergency-connect-greater-noida",
+  "version": "1.0.0",
+  "description": "Emergency Healthcare Resource Coordination Platform for Greater Noida",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["emergency", "healthcare", "greater-noida", "hospital", "ambulance"],
+  "author": "",
+  "license": "MIT"
+}
+

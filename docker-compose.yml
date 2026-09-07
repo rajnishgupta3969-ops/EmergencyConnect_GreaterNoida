@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  emergency-connect:
+    build: .
+    container_name: emergency_connect_noida
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
