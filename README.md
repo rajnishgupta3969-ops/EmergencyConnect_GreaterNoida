@@ -55,9 +55,14 @@ A fully animated, 100% interactive real-time emergency healthcare resource coord
 No build tools, npm installs, or compilers are needed:
 
 1. Double-click `index.html` to open directly in any modern web browser (Chrome, Edge, Firefox, Safari).
-2. Alternatively, run any local static server:
+2. Alternatively, run using **Python** or **Gunicorn**:
    ```bash
+   # Quick local Python server
    python -m http.server 8000
+
+   # Or using Gunicorn with 4 workers:
+   pip install -r requirements.txt
+   gunicorn -w 4 app:app
    ```
    Then visit `http://localhost:8000`.
 
