@@ -82,7 +82,7 @@ db.serialize(() => {
 // --- AUTH API ---
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { fullName, age, gender, phone, email, password, profilePhoto } = req.body;
+    const { fullName, age, gender, phone, email, password, profilePhoto, bloodGroup } = req.body;
     if (!fullName || !age || !gender || !phone || !email || !password) {
       return res.status(400).json({ error: 'All required fields must be filled.' });
     }
@@ -95,10 +95,16 @@ app.post('/api/auth/register', async (req, res) => {
           }
           return res.status(500).json({ error: err.message });
         }
-        db.run(`INSERT INTO audit_logs (action, details) VALUES (?, ?)`, ['REGISTER', `User registered: ${phone}`]);
+
+        const uniqueEmergencyId = `EID-${Math.floor(100000 + Math.random() * 900000)}`;
+        const qrToken = crypto.randomBytes(24).toString('hex');
+        db.run(`INSERT INTO emergency_profiles (userPhone, uniqueEmergencyId, bloodGroup, qrToken) VALUES (?, ?, ?, ?)`,
+          [phone, uniqueEmergencyId, bloodGroup || 'O+', qrToken], () => {});
+
+        db.run(`INSERT INTO audit_logs (action, details) VALUES (?, ?)`, ['REGISTER', `User registered: ${phone} (${bloodGroup || 'O+'})`]);
         res.status(201).json({
           message: 'User registered successfully!',
-          user: { id: this.lastID, fullName, age, gender, phone, email, profilePhoto: profilePhoto || '' }
+          user: { id: this.lastID, fullName, age, gender, phone, email, profilePhoto: profilePhoto || '', bloodGroup: bloodGroup || 'O+' }
         });
       });
   } catch (error) {

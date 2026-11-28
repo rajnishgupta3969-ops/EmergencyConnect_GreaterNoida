@@ -1049,6 +1049,19 @@ function openModal(type, arg = '') {
           </div>
         </div>
         <div class="form-group">
+          <label>Blood Group</label>
+          <select required id="regBloodGroup">
+            <option value="O+" selected>O Positive (O+)</option>
+            <option value="O-">O Negative (O-)</option>
+            <option value="A+">A Positive (A+)</option>
+            <option value="A-">A Negative (A-)</option>
+            <option value="B+">B Positive (B+)</option>
+            <option value="B-">B Negative (B-)</option>
+            <option value="AB+">AB Positive (AB+)</option>
+            <option value="AB-">AB Negative (AB-)</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label>Mobile Number (Phone)</label>
           <input required placeholder="+91 98765 43210" type="tel" id="regPhone">
         </div>
@@ -1090,8 +1103,9 @@ function openModal(type, arg = '') {
       <div style="margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line);font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <p><strong>Age:</strong> ${escapeHtml(u.age || 'N/A')}</p>
         <p><strong>Gender:</strong> ${escapeHtml(u.gender || 'N/A')}</p>
+        <p><strong>Blood Group:</strong> <span style="color:var(--red);font-weight:700">${escapeHtml(u.bloodGroup || 'O+')}</span></p>
         <p><strong>Phone:</strong> ${escapeHtml(u.phone || 'N/A')}</p>
-        <p><strong>Active Requests:</strong> ${activeRequests.length}</p>
+        <p style="grid-column: span 2"><strong>Active Requests:</strong> ${activeRequests.length}</p>
       </div>
       <div style="display:flex;gap:10px">
         <button class="form-btn" style="background:#ef4444;flex:1" onclick="logout()">Sign Out</button>
@@ -1276,6 +1290,7 @@ async function handleRegisterSubmit(e) {
   const gender = document.getElementById('regGender').value;
   const phone = document.getElementById('regPhone').value;
   const email = document.getElementById('regEmail').value;
+  const bloodGroup = document.getElementById('regBloodGroup').value;
 
   const fileInput = document.getElementById('regPhotoFile');
   let profilePhoto = '';
@@ -1293,7 +1308,7 @@ async function handleRegisterSubmit(e) {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, age, gender, phone, email, password, profilePhoto })
+      body: JSON.stringify({ fullName, age, gender, phone, email, password, profilePhoto, bloodGroup })
     });
     const data = await res.json();
     if (!res.ok) {
