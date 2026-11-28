@@ -2,7 +2,7 @@ services:
   - type: web
     name: emergency-connect
     env: node
-    buildCommand: npm install
+    buildCommand: npm install --build-from-source sqlite3
     startCommand: npm start
     plan: free
 
