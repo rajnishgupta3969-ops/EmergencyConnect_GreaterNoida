@@ -22,7 +22,13 @@ function createServer(currentPort) {
       reqUrl = '/index.html';
     }
 
-    const filePath = path.join(__dirname, reqUrl);
+    const safePath = path.normalize(path.join(__dirname, reqUrl));
+    if (!safePath.startsWith(__dirname)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('403 Forbidden');
+      return;
+    }
+    const filePath = safePath;
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
@@ -36,7 +42,14 @@ function createServer(currentPort) {
           res.end('500 Internal Server Error');
         }
       } else {
-        res.writeHead(200, { 'Content-Type': contentType });
+        res.writeHead(200, {
+          'Content-Type': contentType,
+          'Content-Security-Policy': "default-src 'self' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com;",
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'X-XSS-Protection': '1; mode=block',
+          'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
+        });
         res.end(content, 'utf-8');
       }
     });

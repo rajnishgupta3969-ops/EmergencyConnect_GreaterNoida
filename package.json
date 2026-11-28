@@ -2,12 +2,32 @@
   "name": "emergency-connect-greater-noida",
   "version": "1.0.0",
   "description": "Emergency Healthcare Resource Coordination Platform for Greater Noida",
-  "main": "server.js",
+  "main": "backend/server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node backend/server.js"
   },
-  "keywords": ["emergency", "healthcare", "greater-noida", "hospital", "ambulance"],
+  "keywords": [
+    "emergency",
+    "healthcare",
+    "greater-noida",
+    "hospital",
+    "ambulance"
+  ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajnishgupta3969-ops/EmergencyConnect_GreaterNoida.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/rajnishgupta3969-ops/EmergencyConnect_GreaterNoida/issues"
+  },
+  "homepage": "https://github.com/rajnishgupta3969-ops/EmergencyConnect_GreaterNoida#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "sqlite3": "^6.0.1"
+  }
 }
-
