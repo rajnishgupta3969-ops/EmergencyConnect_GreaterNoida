@@ -1431,6 +1431,8 @@ document.addEventListener('DOMContentLoaded', () => {
   switchAITab('analyzer');
   initAmbulanceMap();
   initBusMap();
+  loadAyushmanHospitals();
+  loadStudentOffers();
 
   // Search input listeners
   const searchInput = document.getElementById('globalSearch');
@@ -2168,7 +2170,7 @@ async function triggerSmartSOS() {
     const res = await fetch('/api/emergency/sos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userPhone: currentUser?.phone, patientName: currentUser?.fullName || 'Rahul Verma', bloodGroup: 'O+' })
+      body: JSON.stringify({ userPhone: currentUser?.phone, patientName: currentUser?.fullName || 'Rahul Verma', bloodGroup: currentUser?.bloodGroup || 'O+' })
     });
     const data = await res.json();
 
@@ -2195,3 +2197,109 @@ async function triggerSmartSOS() {
 }
 
 async function loadSOSRequests() {}
+
+// --- AYUSHMAN BHARAT & STUDENT BENEFITS ---
+async function loadAyushmanHospitals() {
+  const city = document.getElementById('aysSearchCity')?.value || 'Greater Noida';
+  const specialty = document.getElementById('aysSearchSpecialty')?.value || '';
+  const listDiv = document.getElementById('ayushmanHospitalList');
+  if (!listDiv) return;
+
+  listDiv.innerHTML = `<p style="color:var(--blue)">⏳ Searching PM-JAY empanelled hospitals...</p>`;
+
+  try {
+    const res = await fetch(`/api/ayushman/hospitals?city=${encodeURIComponent(city)}&specialty=${encodeURIComponent(specialty)}`);
+    const data = await res.json();
+
+    if (!data.hospitals || data.hospitals.length === 0) {
+      listDiv.innerHTML = `<p style="color:var(--muted)">No empanelled hospitals found matching criteria.</p>`;
+      return;
+    }
+
+    listDiv.innerHTML = data.hospitals.map(h => `
+      <article class="card hospital">
+        <div class="card-top">
+          <div>
+            <div style="font-size:11px;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:4px;display:inline-block;font-weight:700;margin-bottom:4px">✓ PM-JAY Empanelled</div>
+            <h3>${escapeHtml(h.name)}</h3>
+            <div class="meta">
+              ⌖ ${escapeHtml(h.address)} (${escapeHtml(h.city)})<br>
+              📞 ${escapeHtml(h.contact)} • <span style="color:var(--green);font-weight:700">${escapeHtml(h.type)}</span>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:13px;margin:10px 0">
+          <p><strong>Specialties:</strong> ${escapeHtml(h.specialties)}</p>
+          <p><strong>Approved Packages:</strong> ${escapeHtml(h.packages)}</p>
+        </div>
+        <div class="card-actions">
+          <button onclick="openDirections('${h.name.replace(/'/g, "\\'")}')">Get Directions</button>
+          <button style="background:var(--green)" onclick="callContact('${h.name.replace(/'/g, "\\'")}', '${h.contact}')">Call Hospital</button>
+        </div>
+      </article>
+    `).join('');
+  } catch (err) {
+    listDiv.innerHTML = `<p style="color:var(--red)">Error loading hospitals: ${err.message}</p>`;
+  }
+}
+
+async function loadStudentOffers() {
+  const listDiv = document.getElementById('studentOffersList');
+  if (!listDiv) return;
+
+  try {
+    const res = await fetch('/api/student/offers');
+    const data = await res.json();
+
+    if (!data.offers || data.offers.length === 0) {
+      listDiv.innerHTML = `<p style="color:var(--muted)">No student offers currently active.</p>`;
+      return;
+    }
+
+    listDiv.innerHTML = data.offers.map(o => `
+      <div style="background:#fff;padding:20px;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow)">
+        <div style="font-size:11px;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:4px;display:inline-block;font-weight:700;margin-bottom:6px">${escapeHtml(o.category)}</div>
+        <h4 style="margin:4px 0">${escapeHtml(o.businessName)}</h4>
+        <div style="font-size:16px;font-weight:700;color:var(--green);margin:6px 0">${escapeHtml(o.title)} (${escapeHtml(o.discount)})</div>
+        <p style="font-size:13px;color:var(--muted);margin:4px 0">⌖ ${escapeHtml(o.location || 'Greater Noida')} • Valid till ${escapeHtml(o.validity)}</p>
+        <p style="font-size:13px;margin:8px 0;background:#f8fafc;padding:8px;border-radius:6px"><em>Terms:</em> ${escapeHtml(o.terms)}</p>
+        <button class="form-btn" style="padding:8px;font-size:13px;margin-top:8px" onclick="toast('🎓 Student offer claimed! Show college ID at counter.')">Claim Offer</button>
+      </div>
+    `).join('');
+  } catch (err) {
+    listDiv.innerHTML = `<p style="color:var(--red)">Error loading offers.</p>`;
+  }
+}
+
+async function handleStudentVerify(e) {
+  e.preventDefault();
+  if (!currentUser) {
+    alert('Please sign in first to verify your student status.');
+    openModal('login');
+    return;
+  }
+
+  const payload = {
+    userPhone: currentUser.phone,
+    fullName: document.getElementById('stuName').value,
+    collegeName: document.getElementById('stuCollege').value,
+    course: document.getElementById('stuCourse').value,
+    studentId: document.getElementById('stuIdNum').value,
+    graduationYear: '2026'
+  };
+
+  try {
+    const res = await fetch('/api/student/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    document.getElementById('studentVerifyStatus').innerHTML = `<span style="color:var(--green)">✅ Student Status Verified Successfully! Exclusive discounts unlocked.</span>`;
+    toast('🎓 Student verification successful!');
+  } catch (err) {
+    alert('Verification error: ' + err.message);
+  }
+}

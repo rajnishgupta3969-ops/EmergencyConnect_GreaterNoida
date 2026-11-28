@@ -77,6 +77,123 @@ db.serialize(() => {
     details TEXT,
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS ayushman_hospitals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    district TEXT NOT NULL,
+    city TEXT NOT NULL,
+    type TEXT NOT NULL,
+    specialties TEXT NOT NULL,
+    packages TEXT NOT NULL,
+    contact TEXT NOT NULL,
+    empanelled INTEGER DEFAULT 1,
+    verifiedDate TEXT
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS student_offers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    businessName TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    discount TEXT NOT NULL,
+    location TEXT,
+    validity TEXT,
+    terms TEXT,
+    verified INTEGER DEFAULT 1
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS student_profiles (
+    userPhone TEXT PRIMARY KEY,
+    fullName TEXT,
+    collegeName TEXT,
+    course TEXT,
+    studentId TEXT,
+    graduationYear TEXT,
+    verified INTEGER DEFAULT 1
+  )`);
+
+  db.get(`SELECT COUNT(*) as cnt FROM ayushman_hospitals`, (err, row) => {
+    if (row && row.cnt === 0) {
+      db.run(`INSERT INTO ayushman_hospitals (name, address, district, city, type, specialties, packages, contact, verifiedDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ['Yatharth Super Speciality Hospital', 'Sector 110, Noida-Greater Noida Expressway', 'Gautam Buddha Nagar', 'Greater Noida', 'Private Empanelled', 'Cardiology, Neurology, Orthopedics, General Surgery', 'Cardiology Bypass, Knee Replacement, Dialysis', '+91 120 451 1000', '2026-11-20']);
+      db.run(`INSERT INTO ayushman_hospitals (name, address, district, city, type, specialties, packages, contact, verifiedDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ['Sharda Hospital', 'Knowledge Park III, Greater Noida', 'Gautam Buddha Nagar', 'Greater Noida', 'Private Teaching Hospital', 'General Medicine, Pediatrics, Cardiology, Oncology', 'Oncology Chemotherapy, General Surgery, ICU Care', '+91 120 233 0000', '2026-11-22']);
+      db.run(`INSERT INTO ayushman_hospitals (name, address, district, city, type, specialties, packages, contact, verifiedDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ['Government Institute of Medical Sciences (GIMS)', 'Greater Noida West', 'Gautam Buddha Nagar', 'Greater Noida', 'Government Medical College', 'Emergency, Trauma, General Medicine, Obstetrics', 'All PM-JAY Gold Standard Packages', '+91 120 234 1000', '2026-11-25']);
+    }
+  });
+
+  db.get(`SELECT COUNT(*) as cnt FROM student_offers`, (err, row) => {
+    if (row && row.cnt === 0) {
+      db.run(`INSERT INTO student_offers (businessName, title, category, discount, location, validity, terms, verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ['Apollo Pharmacy Greater Noida', '20% Off All Medicines & Lab Kits', 'Pharmacy', '20% Discount', 'Sector Alpha 1', '2026-12-31', 'Valid with college ID card', 1]);
+      db.run(`INSERT INTO student_offers (businessName, title, category, discount, location, validity, terms, verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ['Kailash Diagnostic Centre', 'Free Doctor Consultation & 30% Off Blood Tests', 'Diagnostic lab and medical test discounts', '30% Off Lab Tests', 'Knowledge Park II', '2026-12-31', 'Bring valid student ID', 1]);
+    }
+  });
+});
+
+// --- AYUSHMAN API ---
+app.get('/api/ayushman/hospitals', (req, res) => {
+  const { city, specialty, type } = req.query;
+  let query = `SELECT * FROM ayushman_hospitals WHERE 1=1`;
+  let params = [];
+
+  if (city) {
+    query += ` AND city LIKE ?`;
+    params.push(`%${city}%`);
+  }
+  if (specialty) {
+    query += ` AND specialties LIKE ?`;
+    params.push(`%${specialty}%`);
+  }
+  if (type) {
+    query += ` AND type LIKE ?`;
+    params.push(`%${type}%`);
+  }
+
+  db.all(query, params, (err, hospitals) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ hospitals: hospitals || [] });
+  });
+});
+
+// --- STUDENT BENEFITS API ---
+app.get('/api/student/offers', (req, res) => {
+  const { category } = req.query;
+  let query = `SELECT * FROM student_offers WHERE verified = 1`;
+  let params = [];
+  if (category) {
+    query += ` AND category = ?`;
+    params.push(category);
+  }
+  db.all(query, params, (err, offers) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ offers: offers || [] });
+  });
+});
+
+app.post('/api/student/verify', (req, res) => {
+  const { userPhone, fullName, collegeName, course, studentId, graduationYear } = req.body;
+  if (!userPhone || !collegeName || !studentId) {
+    return res.status(400).json({ error: 'Phone, college name, and student ID required.' });
+  }
+
+  db.run(`INSERT INTO student_profiles (userPhone, fullName, collegeName, course, studentId, graduationYear, verified) VALUES (?, ?, ?, ?, ?, ?, 1)
+    ON CONFLICT(userPhone) DO UPDATE SET fullName=excluded.fullName, collegeName=excluded.collegeName, course=excluded.course, studentId=excluded.studentId, graduationYear=excluded.graduationYear, verified=1`,
+    [userPhone, fullName, collegeName, course, studentId, graduationYear], (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ success: true, message: 'Student status verified successfully!', verified: true });
+    });
+});
+
+app.get('/api/student/profile/:phone', (req, res) => {
+  const phone = req.params.phone;
+  db.get(`SELECT * FROM student_profiles WHERE userPhone = ?`, [phone], (err, profile) => {
+    res.json({ profile: profile || null });
+  });
 });
 
 // --- AUTH API ---
