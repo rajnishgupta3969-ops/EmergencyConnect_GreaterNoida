@@ -1132,6 +1132,57 @@ function openModal(type, arg = '') {
         <button class="form-btn" style="flex:1" onclick="closeModal()">Close</button>
       </div>
     `;
+  } else if (type === 'ayushman') {
+    html = `
+      <div class="kicker">GOVERNMENT HEALTH SCHEME</div>
+      <h2>Ayushman Bharat PM-JAY • Eligibility & Hospital Finder</h2>
+      <p>Check your eligibility, create your Ayushman card, and find verified empanelled hospitals accepting PM-JAY across Greater Noida.</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
+        <div style="background:#f8fafc;padding:16px;border-radius:12px;border:1px solid var(--line)">
+          <h4>1. Check Eligibility</h4>
+          <p style="font-size:13px;color:var(--muted)">Check if your family is covered under PM-JAY via the official portal.</p>
+          <a href="https://beneficiary.nha.gov.in/" target="_blank" class="form-btn" style="display:inline-block;margin-top:8px;text-decoration:none;text-align:center;font-size:13px">Check Eligibility ↗</a>
+        </div>
+        <div style="background:#f8fafc;padding:16px;border-radius:12px;border:1px solid var(--line)">
+          <h4>2. Create Ayushman Card</h4>
+          <p style="font-size:13px;color:var(--muted)">Complete Aadhaar e-KYC and download your golden health card.</p>
+          <a href="https://beneficiary.nha.gov.in/" target="_blank" class="form-btn" style="display:inline-block;margin-top:8px;text-decoration:none;text-align:center;background:var(--green);font-size:13px">Create Card ↗</a>
+        </div>
+      </div>
+
+      <h4>Search Empanelled PM-JAY Hospitals</h4>
+      <div style="display:flex;gap:8px;margin:12px 0">
+        <input id="aysSearchCity" value="Greater Noida" placeholder="City" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:8px">
+        <button class="form-btn" style="width:auto;padding:8px 16px" onclick="loadAyushmanHospitals()">Search</button>
+      </div>
+      <div id="ayushmanHospitalList" style="max-height:280px;overflow-y:auto"></div>
+    `;
+    setTimeout(loadAyushmanHospitals, 100);
+  } else if (type === 'studentBenefits') {
+    html = `
+      <div class="kicker">CAMPUS PERKS & WELLNESS</div>
+      <h2>College Student Benefits & Discounts</h2>
+      <p>Discover verified student discounts on healthcare, diagnostic labs, pharmacy, and wellness.</p>
+
+      <div style="background:#f8fafc;padding:16px;border-radius:12px;border:1px solid var(--line);margin:16px 0">
+        <h4>🎓 Student Verification</h4>
+        <form class="form" onsubmit="handleStudentVerify(event)" style="margin-top:8px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <input required id="stuName" placeholder="Full Name" style="padding:8px;border:1px solid var(--line);border-radius:6px">
+            <input required id="stuCollege" placeholder="College Name" style="padding:8px;border:1px solid var(--line);border-radius:6px">
+            <input required id="stuCourse" placeholder="Course & Year" style="padding:8px;border:1px solid var(--line);border-radius:6px">
+            <input required id="stuIdNum" placeholder="Student ID" style="padding:8px;border:1px solid var(--line);border-radius:6px">
+          </div>
+          <button type="submit" class="form-btn" style="background:var(--blue);margin-top:8px">Verify Student ID</button>
+        </form>
+        <div id="studentVerifyStatus" style="margin-top:6px;font-size:13px;font-weight:600"></div>
+      </div>
+
+      <h4>Active Verified Student Offers</h4>
+      <div id="studentOffersList" style="max-height:260px;overflow-y:auto"></div>
+    `;
+    setTimeout(loadStudentOffers, 100);
   }
 
   c.innerHTML = html;
