@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://emergency-connect-f70g.onrender.com/sitemap.xml

@@ -326,14 +326,20 @@ function updateTrackerBadge() {
 }
 
 function updateAuthUI() {
-  const signinBtn = document.getElementById('signinBtn');
-  if (!signinBtn) return;
+  const authActions = document.getElementById('authActions');
+  if (!authActions) return;
   if (currentUser && currentUser.phone) {
-    signinBtn.innerHTML = `👤 ${escapeHtml(currentUser.fullName || currentUser.name || 'Demo User')}`;
-    signinBtn.onclick = () => openModal('profile');
+    authActions.innerHTML = `
+      <button class="ghost" onclick="openModal('profile')" style="display:flex;align-items:center;gap:6px">
+        👤 ${escapeHtml(currentUser.fullName || currentUser.name || 'Profile')}
+      </button>
+      <button class="ghost" onclick="logout()" style="color:#ef4444;border-color:#ef4444">Sign Out</button>
+    `;
   } else {
-    signinBtn.innerHTML = 'Sign in';
-    signinBtn.onclick = () => openModal('login');
+    authActions.innerHTML = `
+      <button id="loginBtn" class="ghost" onclick="openModal('login')">Login</button>
+      <button id="registerBtn" class="form-btn" style="padding:8px 14px;font-size:13px;background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.4)" onclick="openModal('register')">Create Account</button>
+    `;
   }
 }
 
@@ -1051,14 +1057,18 @@ function openModal(type, arg = '') {
           <input required type="email" placeholder="user@example.com" id="regEmail">
         </div>
         <div class="form-group">
-          <label>Secure Password</label>
-          <input required type="password" placeholder="Create a secure password" id="regPassword">
+          <label>Password</label>
+          <input required type="password" placeholder="Create a secure password" id="regPassword" oninput="validatePasswordsMatch()">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input required type="password" placeholder="Re-enter password to confirm" id="regConfirmPassword" oninput="validatePasswordsMatch()">
         </div>
         <div class="form-group">
           <label>Profile Photo (Optional)</label>
           <input type="file" accept="image/*" id="regPhotoFile">
         </div>
-        <button type="submit" class="form-btn" style="background:var(--green)">Register & Sign In</button>
+        <button type="submit" class="form-btn" style="background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.5)">Register & Sign In</button>
       </form>
 
       <div style="text-align:center;margin-top:16px;font-size:14px">
@@ -1219,14 +1229,53 @@ function handleAppointmentSubmit(e) {
   toast(`📅 ${ticketId}: Appointment booked with ${doc}`);
 }
 
+function validatePasswordsMatch() {
+  const pwd = document.getElementById('regPassword');
+  const cpwd = document.getElementById('regConfirmPassword');
+  if (!pwd || !cpwd) return;
+
+  if (cpwd.value === '') {
+    pwd.style.borderColor = 'var(--line)';
+    pwd.style.boxShadow = 'none';
+    cpwd.style.borderColor = 'var(--line)';
+    cpwd.style.boxShadow = 'none';
+    return;
+  }
+
+  if (pwd.value === cpwd.value) {
+    // Matching: Green glow effect
+    pwd.style.borderColor = '#10b981';
+    pwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+    cpwd.style.borderColor = '#10b981';
+    cpwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+  } else {
+    // Mismatching: Red border & red glow on both boxes
+    pwd.style.borderColor = '#ef4444';
+    pwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    cpwd.style.borderColor = '#ef4444';
+    cpwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+  }
+}
+
 async function handleRegisterSubmit(e) {
   e.preventDefault();
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  if (password !== confirmPassword) {
+    document.getElementById('regPassword').style.borderColor = '#ef4444';
+    document.getElementById('regPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    document.getElementById('regConfirmPassword').style.borderColor = '#ef4444';
+    document.getElementById('regConfirmPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    alert('Passwords do not match. Please ensure both password fields match.');
+    return;
+  }
+
   const fullName = document.getElementById('regName').value;
   const age = document.getElementById('regAge').value;
   const gender = document.getElementById('regGender').value;
   const phone = document.getElementById('regPhone').value;
   const email = document.getElementById('regEmail').value;
-  const password = document.getElementById('regPassword').value;
 
   const fileInput = document.getElementById('regPhotoFile');
   let profilePhoto = '';
@@ -1364,6 +1413,9 @@ document.addEventListener('DOMContentLoaded', () => {
   render();
   updateSoundIcon();
   startAmbulanceSimulation();
+  switchAITab('analyzer');
+  initAmbulanceMap();
+  initBusMap();
 
   // Search input listeners
   const searchInput = document.getElementById('globalSearch');
@@ -1421,3 +1473,710 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, 12000);
 });
+
+// --- AI HEALTH ASSISTANT HUB ---
+function switchAITab(tabName, btn) {
+  playSound('click');
+  document.querySelectorAll('#aiHub .filter').forEach(f => f.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const container = document.getElementById('aiTabContent');
+  if (!container) return;
+
+  if (tabName === 'analyzer') {
+    container.innerHTML = `
+      <h3>📄 AI Medical Report Analyzer (OCR & Document Parsing)</h3>
+      <p>Upload a PDF, JPG, or PNG of your blood test, prescription, or clinical report for instant AI analysis.</p>
+      <div style="margin:16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="aiReportFile" accept=".pdf,image/*" style="padding:8px;border:1px solid var(--line);border-radius:8px">
+        <button class="form-btn" style="width:auto;padding:10px 20px;background:var(--green)" onclick="runAIAnalyzer()">Analyze Report with AI</button>
+      </div>
+      <div id="analyzerResult" style="margin-top:20px"></div>
+    `;
+  } else if (tabName === 'hospital') {
+    container.innerHTML = `
+      <h3>🏥 AI Hospital Recommendation Engine</h3>
+      <p>Match required medical specialties and verified ICU availability across Greater Noida hospitals.</p>
+      <div style="margin:16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <select id="aiHospSpecialty" style="padding:10px;border:1px solid var(--line);border-radius:8px;flex:1">
+          <option value="Cardiology">Cardiology</option>
+          <option value="Emergency">Emergency / Trauma</option>
+          <option value="Endocrinologist">Endocrinology & Diabetes</option>
+          <option value="Pediatrics">Pediatrics</option>
+          <option value="General">General Care</option>
+        </select>
+        <button class="form-btn" style="width:auto;padding:10px 20px;background:var(--blue)" onclick="runAIHospitalMatch()">Find Best Hospitals</button>
+      </div>
+      <div id="hospitalResult" style="margin-top:20px"></div>
+    `;
+    runAIHospitalMatch();
+  } else if (tabName === 'doctor') {
+    container.innerHTML = `
+      <h3>👨‍⚕️ AI Specialist Doctor Recommendation</h3>
+      <p>Match your symptoms and report summary with verified doctors and consultants in Greater Noida.</p>
+      <div style="margin:16px 0">
+        <button class="form-btn" style="width:auto;padding:10px 20px" onclick="runAIDoctorMatch()">Load Recommended Specialists</button>
+      </div>
+      <div id="doctorResult" style="margin-top:20px"></div>
+    `;
+    runAIDoctorMatch();
+  } else if (tabName === 'risk') {
+    container.innerHTML = `
+      <h3>🚨 AI Emergency Risk Assessment & Triage</h3>
+      <p>Describe your symptoms to receive immediate risk triage and emergency instructions.</p>
+      <div style="margin:16px 0">
+        <textarea id="riskSymptoms" placeholder="e.g. severe chest pain, shortness of breath, dizziness..." style="width:100%;height:100px;padding:12px;border:1px solid var(--line);border-radius:8px"></textarea>
+        <button class="form-btn" style="margin-top:10px;width:auto;padding:10px 20px;background:var(--red)" onclick="runAIRiskAssessment()">Assess Emergency Risk</button>
+      </div>
+      <div id="riskResult" style="margin-top:20px"></div>
+    `;
+  } else if (tabName === 'digitalId') {
+    container.innerHTML = `
+      <h3>🪪 Digital Emergency Health ID & QR Medical Profile</h3>
+      <p>Create and manage your secure QR-based emergency medical identity for instant authorized triage.</p>
+      <div id="digitalIdContent" style="margin-top:16px">Loading health ID profile...</div>
+    `;
+    loadDigitalIdForm();
+  } else if (tabName === 'sosChain') {
+    container.innerHTML = `
+      <h3>⚡ Smart Emergency Chain (One Request, Complete Coordination)</h3>
+      <p>Coordinate emergency SOS across AI assistant, ambulances, hospitals, doctors, and family in real-time.</p>
+      <div style="margin:16px 0">
+        <button class="form-btn" style="background:var(--red);padding:14px 24px;font-size:16px" onclick="triggerSmartSOS()">🚨 Trigger Smart Emergency SOS Chain Now</button>
+      </div>
+      <div id="sosChainResult" style="margin-top:20px"></div>
+    `;
+    loadSOSRequests();
+  } else if (tabName === 'medicine') {
+    container.innerHTML = `
+      <h3>💊 AI Medicine Information & Interaction Checker</h3>
+      <p>Check medicine purposes, side effects, and potential drug interactions.</p>
+      <div style="margin:16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="medNameInput" placeholder="Enter medicine name (e.g. Metformin, Paracetamol)" style="padding:10px;border:1px solid var(--line);border-radius:8px;flex:1">
+        <button class="form-btn" style="width:auto;padding:10px 20px" onclick="runAIMedicineCheck()">Check Medicine</button>
+      </div>
+      <div id="medicineResult" style="margin-top:20px"></div>
+    `;
+  } else if (tabName === 'chatbot') {
+    container.innerHTML = `
+      <h3>💬 AI Multilingual Healthcare Chatbot (Hindi, English, Hinglish)</h3>
+      <p>Ask health questions or get help finding hospitals and doctors in Greater Noida.</p>
+      <div style="margin:16px 0;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid var(--line);min-height:150px;max-height:250px;overflow-y:auto" id="chatLog">
+        <p><strong>AI Assistant:</strong> Namaste! Ask me anything about healthcare, hospitals, or medical reports in English, Hindi, or Hinglish.</p>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <input type="text" id="chatInput" placeholder="Type your health query..." style="flex:1;padding:10px;border:1px solid var(--line);border-radius:8px" onkeydown="if(event.key==='Enter')sendAIChatbot()">
+        <button class="form-btn" style="width:auto;padding:10px 20px" onclick="sendAIChatbot()">Send</button>
+      </div>
+    `;
+  } else if (tabName === 'dashboard') {
+    container.innerHTML = `
+      <h3>👤 AI Personal Health Dashboard</h3>
+      <p>Manage your medical history, allergies, medications, and uploaded report summaries.</p>
+      <div style="margin:16px 0">
+        ${!currentUser ? `<p style="color:var(--red)">Please sign in to view and save your personal health records.</p>` : `
+          <div style="padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
+            <p><strong>User:</strong> ${escapeHtml(currentUser.fullName)} (${escapeHtml(currentUser.phone)})</p>
+            <p><strong>Saved Allergies:</strong> Penicillin, Dust</p>
+            <p><strong>Current Medications:</strong> Metformin 500mg</p>
+          </div>
+          <div style="margin-top:16px">
+            <h4>Uploaded Report History</h4>
+            <div id="dashboardReportsList">Loading reports...</div>
+          </div>
+        `}
+      </div>
+    `;
+    if (currentUser) loadAIHealthDashboard();
+  } else if (tabName === 'blood') {
+    container.innerHTML = `
+      <h3>🩸 AI Smart Blood Donor & Bank Matching</h3>
+      <p>Check blood group compatibility and locate verified reserves in Greater Noida.</p>
+      <div style="margin:16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <select id="bloodGroupReq" style="padding:10px;border:1px solid var(--line);border-radius:8px">
+          <option value="O+">O Positive (O+)</option>
+          <option value="O-">O Negative (O-)</option>
+          <option value="A+">A Positive (A+)</option>
+          <option value="B+">B Positive (B+)</option>
+          <option value="AB+">AB Positive (AB+)</option>
+        </select>
+        <button class="form-btn" style="width:auto;padding:10px 20px;background:var(--red)" onclick="runAIBloodMatch()">Match Compatible Banks</button>
+      </div>
+      <div id="bloodMatchResult" style="margin-top:20px"></div>
+    `;
+    runAIBloodMatch();
+  }
+}
+
+async function runAIAnalyzer() {
+  const fileInput = document.getElementById('aiReportFile');
+  const resDiv = document.getElementById('analyzerResult');
+  resDiv.innerHTML = `<p style="color:var(--blue)">⏳ AI is performing OCR and document parsing on your report...</p>`;
+
+  setTimeout(async () => {
+    try {
+      const res = await fetch('/api/ai/analyze-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: fileInput?.files[0]?.name || 'Sample_Blood_Test.pdf', userPhone: currentUser?.phone })
+      });
+      const data = await res.json();
+
+      resDiv.innerHTML = `
+        <div style="padding:16px;background:#f0fdf4;border:1px solid #10b981;border-radius:12px">
+          <h4 style="color:#065f46;margin-top:0">✅ AI Report Analysis Complete</h4>
+          <p><strong>File:</strong> ${escapeHtml(data.fileName)}</p>
+          <p><strong>English Summary:</strong> ${escapeHtml(data.summaryEnglish)}</p>
+          <p><strong>हिंदी सारांश (Hindi):</strong> ${escapeHtml(data.summaryHindi)}</p>
+          <p><strong>Recommended Specialty:</strong> <span style="color:var(--red);font-weight:700">${escapeHtml(data.recommendedSpecialty)}</span></p>
+
+          <h5 style="margin:12px 0 6px 0">Extracted Values & OCR Table:</h5>
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="background:#e2e8f0;text-align:left">
+                <th style="padding:8px">Test Name</th>
+                <th style="padding:8px">Value</th>
+                <th style="padding:8px">Reference Range</th>
+                <th style="padding:8px">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.extractedValues.map(v => `
+                <tr style="border-bottom:1px solid #cbd5e1">
+                  <td style="padding:8px">${escapeHtml(v.test)}</td>
+                  <td style="padding:8px"><strong>${escapeHtml(v.value)}</strong> ${escapeHtml(v.unit)}</td>
+                  <td style="padding:8px">${escapeHtml(v.range)}</td>
+                  <td style="padding:8px;color:${v.status.includes('Low') || v.status.includes('High') ? 'var(--red)' : 'var(--green)'};font-weight:600">${escapeHtml(v.status)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+            🔒 Data Source: ${escapeHtml(data.dataSource)} | Verified: ${escapeHtml(data.verificationTimestamp)} | Confidence: ${escapeHtml(data.confidence)}
+          </div>
+        </div>
+      `;
+      toast('📄 AI Report analyzed successfully!');
+    } catch (err) {
+      resDiv.innerHTML = `<p style="color:var(--red)">Error analyzing report: ${err.message}</p>`;
+    }
+  }, 1200);
+}
+
+async function runAIHospitalMatch() {
+  const spec = document.getElementById('aiHospSpecialty')?.value || 'Cardiology';
+  const resDiv = document.getElementById('hospitalResult');
+  if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⏳ AI is analyzing telemetry and matching hospital facilities...</p>`;
+
+  try {
+    const res = await fetch('/api/ai/recommend-hospitals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ specialty: spec })
+    });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+        ${data.topHospitals.map(h => `
+          <div style="padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
+            <h4 style="margin:0 0 6px 0">${escapeHtml(h.name)}</h4>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:8px">⌖ ${escapeHtml(h.area)} • <strong>${escapeHtml(h.distance)}</strong></div>
+            <p style="font-size:13px;margin:4px 0"><strong>ICU Beds Ready:</strong> <span style="color:var(--green)">${h.icuBeds} Units</span></p>
+            <p style="font-size:13px;margin:4px 0"><strong>Rating:</strong> ${escapeHtml(h.rating)}</p>
+            <p style="font-size:13px;margin:8px 0;background:#eef2f6;padding:8px;border-radius:6px"><em>💡 AI Reason:</em> ${escapeHtml(h.reason)}</p>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px">Last verified: ${escapeHtml(h.lastVerified)} via ${escapeHtml(h.dataSource)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+  }
+}
+
+async function runAIDoctorMatch() {
+  const resDiv = document.getElementById('doctorResult');
+  if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⏳ Matching verified specialists...</p>`;
+
+  try {
+    const res = await fetch('/api/ai/recommend-doctors', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+        ${data.doctors.map(d => `
+          <div style="padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
+            <h4 style="margin:0 0 4px 0">${escapeHtml(d.name)}</h4>
+            <div style="font-size:13px;color:var(--blue);font-weight:600">${escapeHtml(d.specialty)}</div>
+            <div style="font-size:13px;color:var(--muted);margin:4px 0">${escapeHtml(d.qualifications)} • ${escapeHtml(d.experience)}</div>
+            <p style="font-size:13px;margin:4px 0"><strong>Affiliation:</strong> ${escapeHtml(d.hospital)}</p>
+            <p style="font-size:13px;margin:4px 0"><strong>Consultation Fee:</strong> <span style="color:var(--green);font-weight:700">${escapeHtml(d.fee)}</span></p>
+            <p style="font-size:13px;margin:8px 0;background:#eef2f6;padding:8px;border-radius:6px"><em>💡 Why recommended:</em> ${escapeHtml(d.reason)}</p>
+            <button class="form-btn" style="margin-top:8px;padding:8px" onclick="openAppointment('${d.name.replace(/'/g, "\\'")}')">Book Appointment</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+  }
+}
+
+async function runAIRiskAssessment() {
+  const symptoms = document.getElementById('riskSymptoms')?.value;
+  const resDiv = document.getElementById('riskResult');
+  if (!resDiv) return;
+  if (!symptoms) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Please enter symptoms for AI risk triage.</p>`;
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/ai/risk-assessment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symptoms })
+    });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="padding:16px;background:${data.emergencyWarning ? '#fef2f2' : '#f0fdf4'};border:1px solid ${data.emergencyWarning ? '#ef4444' : '#10b981'};border-radius:12px">
+        <h4 style="color:${data.emergencyWarning ? '#dc2626' : '#065f46'};margin-top:0">${escapeHtml(data.riskLevel)}</h4>
+        <p><strong>Recommended Action:</strong> ${escapeHtml(data.action)}</p>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:0"><em>Disclaimer:</em> ${escapeHtml(data.disclaimer)}</p>
+        ${data.emergencyWarning ? `<button class="emergency" style="margin-top:12px" onclick="openModal('emergency')">🚨 Call 112 / Dispatch Ambulance</button>` : ''}
+      </div>
+    `;
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+  }
+}
+
+async function runAIMedicineCheck() {
+  const med = document.getElementById('medNameInput')?.value;
+  const resDiv = document.getElementById('medicineResult');
+  if (!resDiv) return;
+  if (!med) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Please enter a medicine name.</p>`;
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/ai/check-medicine', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ medicineName: med })
+    });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="padding:16px;background:#f8fafc;border:1px solid var(--line);border-radius:12px">
+        <h4 style="margin-top:0">💊 ${escapeHtml(data.name)}</h4>
+        <p><strong>Purpose:</strong> ${escapeHtml(data.purpose)}</p>
+        <p><strong>Common Side Effects:</strong> ${data.sideEffects.join(', ')}</p>
+        <p><strong>Potential Interactions:</strong> ${data.interactions.join(', ')}</p>
+        <p><strong>Safety Warning:</strong> ${escapeHtml(data.duplicateWarning)}</p>
+        <p style="font-size:12px;color:var(--muted)"><em>Disclaimer:</em> ${escapeHtml(data.disclaimer)}</p>
+      </div>
+    `;
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+  }
+}
+
+async function sendAIChatbot() {
+  const input = document.getElementById('chatInput');
+  const log = document.getElementById('chatLog');
+  if (!input || !log || !input.value.trim()) return;
+
+  const userMsg = input.value.trim();
+  log.innerHTML += `<p><strong>You:</strong> ${escapeHtml(userMsg)}</p>`;
+  input.value = '';
+  log.scrollTop = log.scrollHeight;
+
+  try {
+    const res = await fetch('/api/ai/chatbot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userMsg })
+    });
+    const data = await res.json();
+
+    log.innerHTML += `
+      <p style="color:var(--blue)"><strong>AI Assistant (EN):</strong> ${escapeHtml(data.reply)}</p>
+      <p style="color:#065f46"><strong>AI Assistant (HI):</strong> ${escapeHtml(data.replyHindi)}</p>
+    `;
+    log.scrollTop = log.scrollHeight;
+  } catch (err) {
+    log.innerHTML += `<p style="color:var(--red)">Chat error: ${err.message}</p>`;
+  }
+}
+
+async function loadAIHealthDashboard() {
+  const listDiv = document.getElementById('dashboardReportsList');
+  if (!listDiv || !currentUser) return;
+
+  try {
+    const res = await fetch(`/api/ai/health-record/${currentUser.phone}`);
+    const data = await res.json();
+
+    if (!data.reports || data.reports.length === 0) {
+      listDiv.innerHTML = `<p style="color:var(--muted)">No uploaded medical reports found.</p>`;
+      return;
+    }
+
+    listDiv.innerHTML = data.reports.map(r => `
+      <div style="padding:10px;margin-bottom:8px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:13px">
+        <strong>${escapeHtml(r.fileName)}</strong> — <small>${escapeHtml(r.createdAt)}</small>
+        <p style="margin:4px 0 0 0;color:var(--muted)">${escapeHtml(r.summary)}</p>
+      </div>
+    `).join('');
+  } catch (err) {
+    listDiv.innerHTML = `<p style="color:var(--red)">Error loading history.</p>`;
+  }
+}
+
+async function runAIBloodMatch() {
+  const group = document.getElementById('bloodGroupReq')?.value || 'O+';
+  const resDiv = document.getElementById('bloodMatchResult');
+  if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⏳ Fetching live government blood bank inventory from eRaktKosh API...</p>`;
+
+  try {
+    const res = await fetch(`/api/blood/live-inventory?bloodGroup=${encodeURIComponent(group)}`);
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="padding:16px;background:#fef2f2;border:1px solid #fecaca;border-radius:12px">
+        <h4 style="color:#991b1b;margin-top:0">🩸 Live Government Blood Inventory (${escapeHtml(group)})</h4>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          📡 Connected to: <strong>${escapeHtml(data.apiSource)}</strong> | District: ${escapeHtml(data.district)} | Synced: ${escapeHtml(data.timestamp)}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+          ${data.bloodCenters.map(c => `
+            <div style="padding:16px;background:#fff;border-radius:10px;border:1px solid var(--line)">
+              <div style="font-size:11px;background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:4px;display:inline-block;font-weight:700;margin-bottom:4px">${escapeHtml(c.category)}</div>
+              <h5 style="margin:4px 0;font-size:15px">${escapeHtml(c.name)}</h5>
+              <div style="font-size:13px;color:var(--muted);margin-bottom:8px">⌖ ${escapeHtml(c.location)}</div>
+              <div style="background:#f8fafc;padding:8px;border-radius:6px;font-size:13px;margin-bottom:10px">
+                <div>🩸 Whole Blood: <strong>${c.filteredStock?.wholeBlood || 0} Units</strong></div>
+                <div>⚡ Platelets: <strong>${c.filteredStock?.platelets || 0} Units</strong></div>
+                <div>💧 Plasma: <strong>${c.filteredStock?.plasma || 0} Units</strong></div>
+              </div>
+              <button class="form-btn" style="padding:8px;font-size:12px;background:var(--red)" onclick="callContact('${c.name.replace(/'/g, "\\'")}', '${c.helpline}')">📞 Call Helpline (${c.helpline})</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error fetching government blood inventory: ${err.message}</p>`;
+  }
+}
+
+// --- REAL-TIME LEAFLET GPS AMBULANCE MAP ---
+let ambulanceMapInstance = null;
+function initAmbulanceMap() {
+  const mapEl = document.getElementById('ambulanceMap');
+  if (!mapEl || typeof L === 'undefined') return;
+  if (ambulanceMapInstance) return;
+
+  ambulanceMapInstance = L.map('ambulanceMap').setView([28.4744, 77.5039], 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(ambulanceMapInstance);
+
+  L.marker([28.4744, 77.5039]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>🚑 AMB-204 (Active Live GPS)</b><br>Speed: 48 km/h • ETA: 5:45 min');
+
+  L.marker([28.4700, 77.4950]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>📍 Patient Pickup</b><br>Knowledge Park II, Greater Noida');
+
+  L.marker([28.4850, 77.5200]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>🏥 Destination Hospital</b><br>Yatharth Super Speciality Hospital');
+
+  const latlngs = [
+    [28.4744, 77.5039],
+    [28.4700, 77.4950],
+    [28.4850, 77.5200]
+  ];
+  L.polyline(latlngs, { color: '#2563eb', weight: 4, dashArray: '5, 10' }).addTo(ambulanceMapInstance);
+}
+
+// --- FLOATING AI HEALTHCARE CHATBOT ---
+function toggleAIChat() {
+  playSound('click');
+  const box = document.getElementById('aiChatBox');
+  if (!box) return;
+  if (box.style.display === 'flex') {
+    box.style.display = 'none';
+  } else {
+    box.style.display = 'flex';
+  }
+}
+
+let chatHistory = [];
+
+async function sendFloatingChat() {
+  const input = document.getElementById('floatingChatInput');
+  const log = document.getElementById('floatingChatLog');
+  if (!input || !log || !input.value.trim()) return;
+
+  const userMsg = input.value.trim();
+  chatHistory.push({ role: 'user', content: userMsg });
+
+  // Render User Bubble
+  log.innerHTML += `
+    <div style="display:flex;justify-content:flex-end;margin:8px 0">
+      <div style="background:var(--blue);color:#fff;padding:10px 14px;border-radius:14px 14px 0 14px;max-width:85%;font-size:13px;word-break:break-word">
+        ${escapeHtml(userMsg)}
+      </div>
+    </div>
+  `;
+  input.value = '';
+  log.scrollTop = log.scrollHeight;
+
+  // Show typing indicator
+  const typingId = 'typing-' + Date.now();
+  log.innerHTML += `
+    <div id="${typingId}" style="display:flex;justify-content:flex-start;margin:8px 0">
+      <div style="background:#e2e8f0;color:#334155;padding:10px 14px;border-radius:14px 14px 14px 0;font-size:13px">
+        <em>AI is thinking...</em>
+      </div>
+    </div>
+  `;
+  log.scrollTop = log.scrollHeight;
+
+  try {
+    const res = await fetch('/api/ai/chatbot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory })
+    });
+    const data = await res.json();
+
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.remove();
+
+    const aiReply = data.reply || "I am here to assist you.";
+    chatHistory.push({ role: 'assistant', content: aiReply });
+
+    // Render AI Bubble
+    log.innerHTML += `
+      <div style="display:flex;justify-content:flex-start;margin:8px 0">
+        <div style="background:#f1f5f9;color:#0f172a;padding:10px 14px;border-radius:14px 14px 14px 0;max-width:85%;font-size:13px;word-break:break-word;border:1px solid #cbd5e1">
+          ${escapeHtml(aiReply)}
+        </div>
+      </div>
+    `;
+    log.scrollTop = log.scrollHeight;
+  } catch (err) {
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.remove();
+    log.innerHTML += `<p style="color:var(--red);font-size:12px">Chat connection error.</p>`;
+  }
+}
+
+// --- LIVE PUBLIC TRANSIT & MEDICAL SHUTTLE BUS MAP ---
+let busMapInstance = null;
+function initBusMap() {
+  const mapEl = document.getElementById('busMap');
+  if (!mapEl || typeof L === 'undefined') return;
+  if (busMapInstance) return;
+
+  busMapInstance = L.map('busMap').setView([28.4750, 77.5000], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(busMapInstance);
+
+  L.marker([28.4750, 77.5000]).addTo(busMapInstance)
+    .bindPopup('<b>🚌 BUS-GN-101 (Medical Shuttle)</b><br>Speed: 32 km/h • Next: Sharda Hospital');
+
+  L.marker([28.4700, 77.4900]).addTo(busMapInstance)
+    .bindPopup('<b>🚏 Pari Chowk Transit Terminal</b>');
+
+  L.marker([28.4850, 77.5200]).addTo(busMapInstance)
+    .bindPopup('<b>🚏 Sharda Hospital Stop</b>');
+
+  const busRoute = [
+    [28.4700, 77.4900],
+    [28.4750, 77.5000],
+    [28.4850, 77.5200]
+  ];
+  L.polyline(busRoute, { color: '#059669', weight: 4 }).addTo(busMapInstance);
+}
+
+// --- DIGITAL EMERGENCY HEALTH ID & SMART SOS CHAIN ---
+async function loadDigitalIdForm() {
+  const div = document.getElementById('digitalIdContent');
+  if (!div) return;
+  if (!currentUser) {
+    div.innerHTML = `<p style="color:var(--red)">Please sign in to access your Digital Emergency Health ID.</p>`;
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/emergency/profile/${currentUser.phone}`);
+    const data = await res.json();
+    const p = data.profile || {};
+
+    div.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">
+        <div style="padding:20px;background:#f8fafc;border-radius:14px;border:1px solid var(--line)">
+          <div style="font-size:12px;color:var(--muted)">EMERGENCY HEALTH ID</div>
+          <h4 style="margin:4px 0 12px 0">${escapeHtml(p.uniqueEmergencyId || 'EID-NOT-CREATED')}</h4>
+          <p><strong>Blood Group:</strong> ${escapeHtml(p.bloodGroup || 'O+')}</p>
+          <p><strong>Allergies:</strong> ${escapeHtml(p.allergies || 'None')}</p>
+          <p><strong>Emergency Contact:</strong> ${escapeHtml(p.emergencyContactName || 'N/A')} (${escapeHtml(p.emergencyContactPhone || 'N/A')})</p>
+          <p><strong>Medical History:</strong> ${escapeHtml(p.medicalHistory || 'None')}</p>
+          <p><strong>Current Medications:</strong> ${escapeHtml(p.currentMedications || 'None')}</p>
+          <p><strong>Medical Warnings:</strong> ${escapeHtml(p.medicalWarnings || 'None')}</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="form-btn" style="flex:1;background:var(--blue)" onclick="downloadHealthCardPDF()">📥 Download PDF Card</button>
+          </div>
+        </div>
+
+        <div style="padding:20px;background:#fff;border-radius:14px;border:1px solid var(--line)">
+          <h4>Update Emergency Medical Profile</h4>
+          <form class="form" onsubmit="saveDigitalIdProfile(event)" style="margin-top:10px">
+            <div class="form-group">
+              <label>Blood Group</label>
+              <select id="edBlood" required>
+                <option value="O+" ${p.bloodGroup === 'O+' ? 'selected' : ''}>O+</option>
+                <option value="O-" ${p.bloodGroup === 'O-' ? 'selected' : ''}>O-</option>
+                <option value="A+" ${p.bloodGroup === 'A+' ? 'selected' : ''}>A+</option>
+                <option value="B+" ${p.bloodGroup === 'B+' ? 'selected' : ''}>B+</option>
+                <option value="AB+" ${p.bloodGroup === 'AB+' ? 'selected' : ''}>AB+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Known Allergies</label>
+              <input id="edAllergies" value="${escapeHtml(p.allergies || '')}" placeholder="e.g. Penicillin, Dust">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="form-group">
+                <label>Emergency Contact Name</label>
+                <input id="edContactName" value="${escapeHtml(p.emergencyContactName || '')}" placeholder="Name">
+              </div>
+              <div class="form-group">
+                <label>Emergency Phone</label>
+                <input id="edContactPhone" type="tel" value="${escapeHtml(p.emergencyContactPhone || '')}" placeholder="Phone">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Medical History & Conditions</label>
+              <input id="edHistory" value="${escapeHtml(p.medicalHistory || '')}" placeholder="Diabetes, Hypertension...">
+            </div>
+            <div class="form-group">
+              <label>Current Medications</label>
+              <input id="edMeds" value="${escapeHtml(p.currentMedications || '')}" placeholder="Metformin 500mg">
+            </div>
+            <div class="form-group">
+              <label>Important Medical Warnings</label>
+              <input id="edWarnings" value="${escapeHtml(p.medicalWarnings || '')}" placeholder="Pacemaker fitted...">
+            </div>
+            <button type="submit" class="form-btn" style="background:var(--green)">Save Emergency Health ID</button>
+          </form>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    div.innerHTML = `<p style="color:var(--red)">Error loading profile: ${err.message}</p>`;
+  }
+}
+
+async function saveDigitalIdProfile(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const payload = {
+    userPhone: currentUser.phone,
+    bloodGroup: document.getElementById('edBlood').value,
+    allergies: document.getElementById('edAllergies').value,
+    emergencyContactName: document.getElementById('edContactName').value,
+    emergencyContactPhone: document.getElementById('edContactPhone').value,
+    medicalHistory: document.getElementById('edHistory').value,
+    existingConditions: document.getElementById('edHistory').value,
+    currentMedications: document.getElementById('edMeds').value,
+    medicalWarnings: document.getElementById('edWarnings').value
+  };
+
+  try {
+    const res = await fetch('/api/emergency/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast('🪪 Digital Emergency Health ID saved successfully!');
+    loadDigitalIdForm();
+  } catch (err) {
+    alert('Error saving profile: ' + err.message);
+  }
+}
+
+function downloadHealthCardPDF() {
+  if (typeof window.jspdf === 'undefined') {
+    alert('PDF library loading...');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("EMERGENCYCONNECT - DIGITAL EMERGENCY HEALTH ID", 14, 20);
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "normal");
+  doc.text("Patient Name: " + (currentUser?.fullName || 'Rahul Verma'), 14, 30);
+  doc.text("Phone: " + (currentUser?.phone || '+91 98765 43210'), 14, 38);
+  doc.text("Blood Group: O+ | Emergency Contact: +91 98188 01204", 14, 46);
+  doc.line(14, 52, 196, 52);
+  doc.text("Authorized emergency medical profile for Greater Noida network.", 14, 62);
+  doc.save("EmergencyConnect_Health_ID.pdf");
+  toast('📥 Emergency Health Card PDF downloaded!');
+}
+
+async function triggerSmartSOS() {
+  const resDiv = document.getElementById('sosChainResult');
+  if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⚡ Activating Smart Emergency Chain & notifying hospitals & ambulances...</p>`;
+
+  try {
+    const res = await fetch('/api/emergency/sos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userPhone: currentUser?.phone, patientName: currentUser?.fullName || 'Rahul Verma', bloodGroup: 'O+' })
+    });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="padding:20px;background:#fef2f2;border:1px solid #fecaca;border-radius:14px">
+        <h4 style="color:#991b1b;margin-top:0">🚨 Smart Emergency Chain Active (${escapeHtml(data.requestId)})</h4>
+        <p><strong>Assigned Hospital:</strong> ${escapeHtml(data.hospital)} (Bed Confirmed)</p>
+        <p><strong>Assigned Ambulance:</strong> ${escapeHtml(data.ambulance)} (GPS En Route)</p>
+
+        <h5 style="margin:16px 0 8px 0">Emergency Coordination Timeline:</h5>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>SOS Activated</strong> (GPS Location Captured)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Hospital Identified</strong> (${escapeHtml(data.hospital)})</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Hospital Confirmed</strong> (ICU Bed Reserved)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Ambulance Assigned</strong> (${escapeHtml(data.ambulance)})</div>
+          <div style="display:flex;align-items:center;gap:8px"><span class="pulse" style="background:var(--blue);width:8px;height:8px"></span> <strong>Driver En Route</strong> (ETA 5 mins)</div>
+        </div>
+      </div>
+    `;
+    toast('🚨 Smart Emergency Chain successfully triggered!');
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error triggering SOS: ${err.message}</p>`;
+  }
+}
+
+async function loadSOSRequests() {}

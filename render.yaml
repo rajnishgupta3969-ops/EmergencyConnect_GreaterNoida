@@ -1,8 +1,8 @@
 services:
   - type: web
     name: emergency-connect
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn -c gunicorn.conf.py app:app
+    env: node
+    buildCommand: npm install --build-from-source sqlite3
+    startCommand: npm start
     plan: free
 
