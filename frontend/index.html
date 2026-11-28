@@ -40,7 +40,10 @@
         <span class="tracker-badge">0</span>
       </button>
 
-      <button id="signinBtn" class="ghost" onclick="openModal('login')">Sign in</button>
+      <div id="authActions" style="display:flex;gap:8px;align-items:center;">
+        <button id="loginBtn" class="ghost" onclick="openModal('login')">Login</button>
+        <button id="registerBtn" class="form-btn" style="padding:8px 14px;font-size:13px;background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.4)" onclick="openModal('register')">Create Account</button>
+      </div>
 
       <button class="mobile-toggle" onclick="toggleMobileMenu()" aria-label="Toggle Mobile Menu">☰</button>
     </div>

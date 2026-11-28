@@ -326,14 +326,20 @@ function updateTrackerBadge() {
 }
 
 function updateAuthUI() {
-  const signinBtn = document.getElementById('signinBtn');
-  if (!signinBtn) return;
+  const authActions = document.getElementById('authActions');
+  if (!authActions) return;
   if (currentUser && currentUser.phone) {
-    signinBtn.innerHTML = `👤 ${escapeHtml(currentUser.fullName || currentUser.name || 'Demo User')}`;
-    signinBtn.onclick = () => openModal('profile');
+    authActions.innerHTML = `
+      <button class="ghost" onclick="openModal('profile')" style="display:flex;align-items:center;gap:6px">
+        👤 ${escapeHtml(currentUser.fullName || currentUser.name || 'Profile')}
+      </button>
+      <button class="ghost" onclick="logout()" style="color:#ef4444;border-color:#ef4444">Sign Out</button>
+    `;
   } else {
-    signinBtn.innerHTML = 'Sign in';
-    signinBtn.onclick = () => openModal('login');
+    authActions.innerHTML = `
+      <button id="loginBtn" class="ghost" onclick="openModal('login')">Login</button>
+      <button id="registerBtn" class="form-btn" style="padding:8px 14px;font-size:13px;background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.4)" onclick="openModal('register')">Create Account</button>
+    `;
   }
 }
 
@@ -1051,14 +1057,18 @@ function openModal(type, arg = '') {
           <input required type="email" placeholder="user@example.com" id="regEmail">
         </div>
         <div class="form-group">
-          <label>Secure Password</label>
-          <input required type="password" placeholder="Create a secure password" id="regPassword">
+          <label>Password</label>
+          <input required type="password" placeholder="Create a secure password" id="regPassword" oninput="validatePasswordsMatch()">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input required type="password" placeholder="Re-enter password to confirm" id="regConfirmPassword" oninput="validatePasswordsMatch()">
         </div>
         <div class="form-group">
           <label>Profile Photo (Optional)</label>
           <input type="file" accept="image/*" id="regPhotoFile">
         </div>
-        <button type="submit" class="form-btn" style="background:var(--green)">Register & Sign In</button>
+        <button type="submit" class="form-btn" style="background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.5)">Register & Sign In</button>
       </form>
 
       <div style="text-align:center;margin-top:16px;font-size:14px">
@@ -1219,14 +1229,53 @@ function handleAppointmentSubmit(e) {
   toast(`📅 ${ticketId}: Appointment booked with ${doc}`);
 }
 
+function validatePasswordsMatch() {
+  const pwd = document.getElementById('regPassword');
+  const cpwd = document.getElementById('regConfirmPassword');
+  if (!pwd || !cpwd) return;
+
+  if (cpwd.value === '') {
+    pwd.style.borderColor = 'var(--line)';
+    pwd.style.boxShadow = 'none';
+    cpwd.style.borderColor = 'var(--line)';
+    cpwd.style.boxShadow = 'none';
+    return;
+  }
+
+  if (pwd.value === cpwd.value) {
+    // Matching: Green glow effect
+    pwd.style.borderColor = '#10b981';
+    pwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+    cpwd.style.borderColor = '#10b981';
+    cpwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+  } else {
+    // Mismatching: Red border & red glow on both boxes
+    pwd.style.borderColor = '#ef4444';
+    pwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    cpwd.style.borderColor = '#ef4444';
+    cpwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+  }
+}
+
 async function handleRegisterSubmit(e) {
   e.preventDefault();
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  if (password !== confirmPassword) {
+    document.getElementById('regPassword').style.borderColor = '#ef4444';
+    document.getElementById('regPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    document.getElementById('regConfirmPassword').style.borderColor = '#ef4444';
+    document.getElementById('regConfirmPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    alert('Passwords do not match. Please ensure both password fields match.');
+    return;
+  }
+
   const fullName = document.getElementById('regName').value;
   const age = document.getElementById('regAge').value;
   const gender = document.getElementById('regGender').value;
   const phone = document.getElementById('regPhone').value;
   const email = document.getElementById('regEmail').value;
-  const password = document.getElementById('regPassword').value;
 
   const fileInput = document.getElementById('regPhotoFile');
   let profilePhoto = '';
