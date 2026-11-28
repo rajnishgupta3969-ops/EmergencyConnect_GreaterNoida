@@ -1414,6 +1414,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateSoundIcon();
   startAmbulanceSimulation();
   switchAITab('analyzer');
+  initAmbulanceMap();
 
   // Search input listeners
   const searchInput = document.getElementById('globalSearch');
@@ -1851,5 +1852,76 @@ async function runAIBloodMatch() {
     `;
   } catch (err) {
     resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+  }
+}
+
+// --- REAL-TIME LEAFLET GPS AMBULANCE MAP ---
+let ambulanceMapInstance = null;
+function initAmbulanceMap() {
+  const mapEl = document.getElementById('ambulanceMap');
+  if (!mapEl || typeof L === 'undefined') return;
+  if (ambulanceMapInstance) return;
+
+  ambulanceMapInstance = L.map('ambulanceMap').setView([28.4744, 77.5039], 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(ambulanceMapInstance);
+
+  L.marker([28.4744, 77.5039]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>🚑 AMB-204 (Active Live GPS)</b><br>Speed: 48 km/h • ETA: 5:45 min');
+
+  L.marker([28.4700, 77.4950]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>📍 Patient Pickup</b><br>Knowledge Park II, Greater Noida');
+
+  L.marker([28.4850, 77.5200]).addTo(ambulanceMapInstance)
+    .bindPopup('<b>🏥 Destination Hospital</b><br>Yatharth Super Speciality Hospital');
+
+  const latlngs = [
+    [28.4744, 77.5039],
+    [28.4700, 77.4950],
+    [28.4850, 77.5200]
+  ];
+  L.polyline(latlngs, { color: '#2563eb', weight: 4, dashArray: '5, 10' }).addTo(ambulanceMapInstance);
+}
+
+// --- FLOATING AI HEALTHCARE CHATBOT ---
+function toggleAIChat() {
+  playSound('click');
+  const box = document.getElementById('aiChatBox');
+  if (!box) return;
+  if (box.style.display === 'flex') {
+    box.style.display = 'none';
+  } else {
+    box.style.display = 'flex';
+  }
+}
+
+async function sendFloatingChat() {
+  const input = document.getElementById('floatingChatInput');
+  const log = document.getElementById('floatingChatLog');
+  if (!input || !log || !input.value.trim()) return;
+
+  const userMsg = input.value.trim();
+  log.innerHTML += `<p><strong>You:</strong> ${escapeHtml(userMsg)}</p>`;
+  input.value = '';
+  log.scrollTop = log.scrollHeight;
+
+  try {
+    const res = await fetch('/api/ai/chatbot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userMsg })
+    });
+    const data = await res.json();
+
+    log.innerHTML += `
+      <p style="color:var(--blue)"><strong>AI (EN):</strong> ${escapeHtml(data.reply)}</p>
+      <p style="color:#065f46"><strong>AI (HI):</strong> ${escapeHtml(data.replyHindi)}</p>
+    `;
+    log.scrollTop = log.scrollHeight;
+  } catch (err) {
+    log.innerHTML += `<p style="color:var(--red)">Chat error: ${err.message}</p>`;
   }
 }
