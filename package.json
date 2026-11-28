@@ -2,9 +2,9 @@
   "name": "emergency-connect-greater-noida",
   "version": "1.0.0",
   "description": "Emergency Healthcare Resource Coordination Platform for Greater Noida",
-  "main": "backend/server.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node backend/server.js"
+    "start": "node server.js"
   },
   "keywords": [
     "emergency",

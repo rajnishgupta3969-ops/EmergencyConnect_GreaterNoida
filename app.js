@@ -326,14 +326,20 @@ function updateTrackerBadge() {
 }
 
 function updateAuthUI() {
-  const signinBtn = document.getElementById('signinBtn');
-  if (!signinBtn) return;
+  const authActions = document.getElementById('authActions');
+  if (!authActions) return;
   if (currentUser && currentUser.phone) {
-    signinBtn.innerHTML = `👤 ${escapeHtml(currentUser.name || 'Demo User')}`;
-    signinBtn.onclick = () => openModal('profile');
+    authActions.innerHTML = `
+      <button class="ghost" onclick="openModal('profile')" style="display:flex;align-items:center;gap:6px">
+        👤 ${escapeHtml(currentUser.fullName || currentUser.name || 'Profile')}
+      </button>
+      <button class="ghost" onclick="logout()" style="color:#ef4444;border-color:#ef4444">Sign Out</button>
+    `;
   } else {
-    signinBtn.innerHTML = 'Sign in';
-    signinBtn.onclick = () => openModal('login');
+    authActions.innerHTML = `
+      <button id="loginBtn" class="ghost" onclick="openModal('login')">Login</button>
+      <button id="registerBtn" class="form-btn" style="padding:8px 14px;font-size:13px;background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.4)" onclick="openModal('register')">Create Account</button>
+    `;
   }
 }
 
@@ -996,31 +1002,95 @@ function openModal(type, arg = '') {
     `;
   } else if (type === 'login') {
     html = `
-      <div class="kicker">USER ACCESS</div>
+      <div class="kicker">SECURE AUTHENTICATION</div>
       <h2>Sign In to EmergencyConnect</h2>
-      <p>Enter your phone number to manage emergency requests and doctor bookings.</p>
+      <p>Enter your registered phone number or email and password.</p>
 
       <form class="form" onsubmit="handleLoginSubmit(event)">
         <div class="form-group">
-          <label>Mobile Number</label>
-          <input required placeholder="+91 98765 43210" type="tel" id="loginPhone" value="9876543210">
+          <label>Phone Number or Email</label>
+          <input required placeholder="9876543210 or user@example.com" id="loginIdentifier">
         </div>
         <div class="form-group">
-          <label>Your Name</label>
-          <input required placeholder="Enter your full name" id="loginName" value="Rahul Verma">
+          <label>Password</label>
+          <input required type="password" placeholder="Enter your secure password" id="loginPassword">
         </div>
-        <button type="submit" class="form-btn">Get OTP & Sign In</button>
+        <button type="submit" class="form-btn">Secure Sign In</button>
       </form>
+
+      <div style="text-align:center;margin-top:16px;font-size:14px">
+        Don't have an account? <a href="#" onclick="openModal('register'); return false;" style="color:var(--red);font-weight:600">Create Account</a>
+      </div>
+    `;
+  } else if (type === 'register') {
+    html = `
+      <div class="kicker">NEW USER REGISTRATION</div>
+      <h2>Create Secure Account</h2>
+      <p>Register with your full personal and contact details for emergency coordination.</p>
+
+      <form class="form" onsubmit="handleRegisterSubmit(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input required placeholder="Enter your full name" id="regName">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="form-group">
+            <label>Age</label>
+            <input required type="number" min="1" max="120" placeholder="Age" id="regAge">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select required id="regGender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Mobile Number (Phone)</label>
+          <input required placeholder="+91 98765 43210" type="tel" id="regPhone">
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input required type="email" placeholder="user@example.com" id="regEmail">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input required type="password" placeholder="Create a secure password" id="regPassword" oninput="validatePasswordsMatch()">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input required type="password" placeholder="Re-enter password to confirm" id="regConfirmPassword" oninput="validatePasswordsMatch()">
+        </div>
+        <div class="form-group">
+          <label>Profile Photo (Optional)</label>
+          <input type="file" accept="image/*" id="regPhotoFile">
+        </div>
+        <button type="submit" class="form-btn" style="background:var(--green);box-shadow:0 0 12px rgba(16,185,129,0.5)">Register & Sign In</button>
+      </form>
+
+      <div style="text-align:center;margin-top:16px;font-size:14px">
+        Already have an account? <a href="#" onclick="openModal('login'); return false;" style="color:var(--red);font-weight:600">Sign In</a>
+      </div>
     `;
   } else if (type === 'profile') {
+    const u = currentUser || {};
     html = `
-      <div class="kicker">ACCOUNT</div>
-      <h2>Profile Overview</h2>
-      <p>Signed in as verified patient user.</p>
-      <div style="margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
-        <p><strong>Name:</strong> ${escapeHtml(currentUser?.name || 'Rahul Verma')}</p>
-        <p><strong>Phone:</strong> ${escapeHtml(currentUser?.phone || '+91 98765 43210')}</p>
-        <p><strong>Region:</strong> Greater Noida, Uttar Pradesh</p>
+      <div class="kicker">SECURE ACCOUNT PROFILE</div>
+      <h2>User Profile</h2>
+      <div style="display:flex;align-items:center;gap:16px;margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
+        ${u.profilePhoto ? `<img src="${u.profilePhoto}" alt="Profile" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--green)">` : `<div style="width:64px;height:64px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:28px">👤</div>`}
+        <div>
+          <h3 style="margin:0 0 4px 0">${escapeHtml(u.fullName || u.name || 'Demo User')}</h3>
+          <p style="margin:0;font-size:13px;color:var(--muted)">${escapeHtml(u.email || 'user@example.com')}</p>
+        </div>
+      </div>
+      <div style="margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line);font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <p><strong>Age:</strong> ${escapeHtml(u.age || 'N/A')}</p>
+        <p><strong>Gender:</strong> ${escapeHtml(u.gender || 'N/A')}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(u.phone || 'N/A')}</p>
         <p><strong>Active Requests:</strong> ${activeRequests.length}</p>
       </div>
       <div style="display:flex;gap:10px">
@@ -1159,17 +1229,111 @@ function handleAppointmentSubmit(e) {
   toast(`📅 ${ticketId}: Appointment booked with ${doc}`);
 }
 
-function handleLoginSubmit(e) {
-  e.preventDefault();
-  const phone = escapeHtml(document.getElementById('loginPhone').value);
-  const name = escapeHtml(document.getElementById('loginName').value);
+function validatePasswordsMatch() {
+  const pwd = document.getElementById('regPassword');
+  const cpwd = document.getElementById('regConfirmPassword');
+  if (!pwd || !cpwd) return;
 
-  currentUser = { phone, name };
-  localStorage.setItem('ec_user', JSON.stringify(currentUser));
-  updateAuthUI();
-  closeModal();
-  playSound('success');
-  toast(`🎉 Welcome back, ${name}!`);
+  if (cpwd.value === '') {
+    pwd.style.borderColor = 'var(--line)';
+    pwd.style.boxShadow = 'none';
+    cpwd.style.borderColor = 'var(--line)';
+    cpwd.style.boxShadow = 'none';
+    return;
+  }
+
+  if (pwd.value === cpwd.value) {
+    // Matching: Green glow effect
+    pwd.style.borderColor = '#10b981';
+    pwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+    cpwd.style.borderColor = '#10b981';
+    cpwd.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.5)';
+  } else {
+    // Mismatching: Red border & red glow on both boxes
+    pwd.style.borderColor = '#ef4444';
+    pwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    cpwd.style.borderColor = '#ef4444';
+    cpwd.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  if (password !== confirmPassword) {
+    document.getElementById('regPassword').style.borderColor = '#ef4444';
+    document.getElementById('regPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    document.getElementById('regConfirmPassword').style.borderColor = '#ef4444';
+    document.getElementById('regConfirmPassword').style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+    alert('Passwords do not match. Please ensure both password fields match.');
+    return;
+  }
+
+  const fullName = document.getElementById('regName').value;
+  const age = document.getElementById('regAge').value;
+  const gender = document.getElementById('regGender').value;
+  const phone = document.getElementById('regPhone').value;
+  const email = document.getElementById('regEmail').value;
+
+  const fileInput = document.getElementById('regPhotoFile');
+  let profilePhoto = '';
+
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    const file = fileInput.files[0];
+    profilePhoto = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName, age, gender, phone, email, password, profilePhoto })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Registration failed');
+    }
+    currentUser = data.user;
+    localStorage.setItem('ec_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    closeModal();
+    playSound('success');
+    toast(`🎉 Account created & signed in as ${fullName}!`);
+  } catch (err) {
+    alert('Registration Error: ' + err.message);
+  }
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const identifier = document.getElementById('loginIdentifier').value;
+  const password = document.getElementById('loginPassword').value;
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Login failed');
+    }
+    currentUser = data.user;
+    localStorage.setItem('ec_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    closeModal();
+    playSound('success');
+    toast(`🎉 Welcome back, ${currentUser.fullName}!`);
+  } catch (err) {
+    alert('Login Error: ' + err.message);
+  }
 }
 
 function logout() {

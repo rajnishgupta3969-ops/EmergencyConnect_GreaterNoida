@@ -1,75 +1,87 @@
-const http = require('http');
-const fs = require('fs');
+const express = require('express');
+const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcryptjs');
+const cors = require('cors');
 const path = require('path');
 
-let port = parseInt(process.env.PORT, 10) || 8000;
+const app = express();
+const PORT = process.env.PORT || 8000;
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
-};
+app.use(cors());
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-function createServer(currentPort) {
-  const server = http.createServer((req, res) => {
-    let reqUrl = req.url.split('?')[0];
-    if (reqUrl === '/' || reqUrl === '') {
-      reqUrl = '/index.html';
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', "default-src 'self' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:;");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+
+const dbPath = path.join(__dirname, 'database.sqlite');
+const db = new sqlite3.Database(dbPath, (err) => {
+  if (err) console.error('Database error:', err.message);
+  else console.log('Connected to secure SQLite database.');
+});
+
+db.run(`CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fullName TEXT NOT NULL,
+  age INTEGER NOT NULL,
+  gender TEXT NOT NULL,
+  phone TEXT UNIQUE NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  password TEXT NOT NULL,
+  profilePhoto TEXT,
+  createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+)`);
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { fullName, age, gender, phone, email, password, profilePhoto } = req.body;
+    if (!fullName || !age || !gender || !phone || !email || !password) {
+      return res.status(400).json({ error: 'All required fields must be filled.' });
     }
-
-    const safePath = path.normalize(path.join(__dirname, reqUrl));
-    if (!safePath.startsWith(__dirname)) {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('403 Forbidden');
-      return;
-    }
-    const filePath = safePath;
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-    fs.readFile(filePath, (err, content) => {
-      if (err) {
-        if (err.code === 'ENOENT') {
-          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('404 Not Found');
-        } else {
-          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('500 Internal Server Error');
+    const hashedPassword = await bcrypt.hash(password, 10);
+    db.run(`INSERT INTO users (fullName, age, gender, phone, email, password, profilePhoto) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [fullName, age, gender, phone, email, hashedPassword, profilePhoto || ''], function(err) {
+        if (err) {
+          if (err.message.includes('UNIQUE constraint failed')) {
+            return res.status(409).json({ error: 'User with this phone number or email already exists.' });
+          }
+          return res.status(500).json({ error: err.message });
         }
-      } else {
-        res.writeHead(200, {
-          'Content-Type': contentType,
-          'Content-Security-Policy': "default-src 'self' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com;",
-          'X-Content-Type-Options': 'nosniff',
-          'X-Frame-Options': 'DENY',
-          'X-XSS-Protection': '1; mode=block',
-          'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
+        res.status(201).json({
+          message: 'User registered successfully!',
+          user: { id: this.lastID, fullName, age, gender, phone, email, profilePhoto: profilePhoto || '' }
         });
-        res.end(content, 'utf-8');
-      }
+      });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'Identifier and password are required.' });
+  }
+  db.get(`SELECT * FROM users WHERE phone = ? OR email = ?`, [identifier, identifier], async (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(401).json({ error: 'Invalid credentials.' });
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(401).json({ error: 'Invalid credentials.' });
+    res.json({
+      message: 'Login successful!',
+      user: { id: user.id, fullName: user.fullName, age: user.age, gender: user.gender, phone: user.phone, email: user.email, profilePhoto: user.profilePhoto }
     });
   });
+});
 
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      console.warn(`⚠️  Port ${currentPort} is in use. Trying port ${currentPort + 1}...`);
-      createServer(currentPort + 1);
-    } else {
-      console.error('Server error:', err);
-    }
-  });
+app.use(express.static(__dirname));
 
-  server.listen(currentPort, () => {
-    console.log(`\n======================================================`);
-    console.log(`🚑 EmergencyConnect • Greater Noida is LIVE!`);
-    console.log(`🌐 Local URL: http://localhost:${currentPort}`);
-    console.log(`======================================================\n`);
-  });
-}
-
-createServer(port);
+app.listen(PORT, () => {
+  console.log(`EmergencyConnect running on port ${PORT}`);
+});
