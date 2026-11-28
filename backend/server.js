@@ -348,26 +348,67 @@ app.get('/api/ai/health-record/:phone', (req, res) => {
   });
 });
 
-// 7. AI Multilingual Chatbot (Hindi, English, Hinglish)
-app.post('/api/ai/chatbot', (req, res) => {
+// 7. AI Multilingual Chatbot (Hindi, English, Hinglish) with Local AI Model Integration
+app.post('/api/ai/chatbot', async (req, res) => {
   const { message } = req.body;
   const msg = (message || '').toLowerCase();
 
-  let reply = "Hello! I am EmergencyConnect AI Assistant. How can I help you with hospitals, doctors, ambulances, or medical reports in Greater Noida?";
-  let replyHindi = "नमस्ते! मैं इमरजेंसीकनेक्ट एआई असिस्टेंट हूँ। ग्रेटर नोएडा में अस्पतालों, डॉक्टरों, एम्बुलेंस या मेडिकल रिपोर्ट में मैं आपकी क्या मदद कर सकता हूँ?";
+  const baseUrl = process.env.ANTHROPIC_BASE_URL || 'http://localhost:20128';
+  const authToken = process.env.ANTHROPIC_AUTH_TOKEN || 'sk-c1584d63137734af-13b882-3c5f1bb4';
+  const modelName = process.env.ANTHROPIC_MODEL || 'satwik';
 
-  if (msg.includes('hospital') || msg.includes('bed') || msg.includes('अस्पताल')) {
-    reply = "We recommend Yatharth Super Speciality Hospital (Sector 110) or Sharda Hospital (Knowledge Park III) which have live ICU bed availability right now.";
-    replyHindi = "हम यथार्थ सुपर स्पेशलिटी हॉस्पिटल (सेक्टर 110) या शारदा अस्पताल (नॉलेज पार्क III) की सलाह देते हैं जिनमें इस समय लाइव आईसीयू बेड उपलब्ध हैं।";
-  } else if (msg.includes('doctor') || msg.includes('dr') || msg.includes('डॉक्टर')) {
-    reply = "Top verified specialists include Dr. Amit Sen (Endocrinologist) and Dr. Priya Sharma (Cardiologist). You can book an appointment directly on our platform.";
-    replyHindi = "शीर्ष सत्यापित डॉक्टरों में डॉ. अमित सेन (एंडोक्राइनोलॉजिस्ट) और डॉ. प्रिया शर्मा (कार्डियोलॉजिस्ट) शामिल हैं।";
-  } else if (msg.includes('ambulance') || msg.includes('एम्बुलेंस')) {
-    reply = "🚨 You can track live GPS ambulances (such as AMB-204) or request an immediate emergency dispatch using the Ambulance section.";
-    replyHindi = "🚨 आप एम्बुलेंस सेक्शन का उपयोग करके लाइव जीपीएस एम्बुलेंस (जैसे AMB-204) को ट्रैक कर सकते हैं या तुरंत एम्बुलेंस मंगा सकते हैं।";
-  } else if (msg.includes('blood') || msg.includes('ब्लड')) {
-    reply = "Greater Noida Blood Centre and Sharda Blood Bank have verified reserves across O+, A+, B+, and AB+ blood groups.";
-    replyHindi = "ग्रेटर नोएडा ब्लड सेंटर और शारदा ब्लड बैंक में ओ+, ए+, बी+, और एबी+ ब्लड ग्रुप के सत्यापित रिजर्व उपलब्ध हैं।";
+  let reply = "";
+  let replyHindi = "";
+
+  try {
+    const aiRes = await fetch(`${baseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': authToken,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: modelName,
+        max_tokens: 800,
+        messages: [
+          {
+            role: 'user',
+            content: `You are EmergencyConnect AI Healthcare Assistant for Greater Noida. Answer the user query in both English and Hindi. Query: "${message}"`
+          }
+        ]
+      })
+    });
+
+    if (aiRes.ok) {
+      const aiData = await aiRes.json();
+      const text = aiData.content && aiData.content[0] ? aiData.content[0].text : '';
+      if (text) {
+        reply = text;
+        replyHindi = text;
+      }
+    }
+  } catch (err) {
+    console.warn('Local AI Model query fallback:', err.message);
+  }
+
+  if (!reply) {
+    reply = "Hello! I am EmergencyConnect AI Assistant powered by model 'satwik'. How can I help you with hospitals, doctors, ambulances, or medical reports in Greater Noida?";
+    replyHindi = "नमस्ते! मैं 'satwik' मॉडल द्वारा संचालित इमरजेंसीकनेक्ट एआई असिस्टेंट हूँ। ग्रेटर नोएडा में अस्पतालों, डॉक्टरों या एम्बुलेंस में मैं आपकी क्या मदद कर सकता हूँ?";
+
+    if (msg.includes('hospital') || msg.includes('bed') || msg.includes('अस्पताल')) {
+      reply = "We recommend Yatharth Super Speciality Hospital (Sector 110) or Sharda Hospital (Knowledge Park III) which have live ICU bed availability right now.";
+      replyHindi = "हम यथार्थ सुपर स्पेशलिटी हॉस्पिटल (सेक्टर 110) या शारदा अस्पताल (नॉलेज पार्क III) की सलाह देते हैं जिनमें इस समय लाइव आईसीयू बेड उपलब्ध हैं।";
+    } else if (msg.includes('doctor') || msg.includes('dr') || msg.includes('डॉक्टर')) {
+      reply = "Top verified specialists include Dr. Amit Sen (Endocrinologist) and Dr. Priya Sharma (Cardiologist). You can book an appointment directly on our platform.";
+      replyHindi = "शीर्ष सत्यापित डॉक्टरों में डॉ. अमित सेन (एंडोक्राइनोलॉजिस्ट) और डॉ. प्रिया शर्मा (कार्डियोलॉजिस्ट) शामिल हैं।";
+    } else if (msg.includes('ambulance') || msg.includes('एम्बुलेंस')) {
+      reply = "🚨 You can track live GPS ambulances (such as AMB-204) or request an immediate emergency dispatch using the Ambulance section.";
+      replyHindi = "🚨 आप एम्बुलेंस सेक्शन का उपयोग करके लाइव जीपीएस एम्बुलेंस (जैसे AMB-204) को ट्रैक कर सकते हैं या तुरंत एम्बुलेंस मंगा सकते हैं।";
+    } else if (msg.includes('blood') || msg.includes('ब्लड')) {
+      reply = "Greater Noida Blood Centre and Sharda Blood Bank have verified reserves across O+, A+, B+, and AB+ blood groups.";
+      replyHindi = "ग्रेटर नोएडा ब्लड सेंटर और शारदा ब्लड बैंक में ओ+, ए+, बी+, और एबी+ ब्लड ग्रुप के सत्यापित रिजर्व उपलब्ध हैं।";
+    }
   }
 
   res.json({ reply, replyHindi, timestamp: new Date().toISOString() });
