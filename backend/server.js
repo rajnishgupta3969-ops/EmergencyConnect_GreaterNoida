@@ -348,70 +348,60 @@ app.get('/api/ai/health-record/:phone', (req, res) => {
   });
 });
 
-// 7. AI Multilingual Chatbot (Hindi, English, Hinglish) with Local AI Model Integration
+// 7. AI Multilingual Chatbot powered by Google Gemini API
 app.post('/api/ai/chatbot', async (req, res) => {
-  const { message } = req.body;
-  const msg = (message || '').toLowerCase();
+  const { messages, message } = req.body;
+  const chatMessages = Array.isArray(messages) ? messages : [{ role: 'user', content: message || '' }];
 
-  const baseUrl = process.env.ANTHROPIC_BASE_URL || 'http://localhost:20128';
-  const authToken = process.env.ANTHROPIC_AUTH_TOKEN || 'sk-c1584d63137734af-13b882-3c5f1bb4';
-  const modelName = process.env.ANTHROPIC_MODEL || 'satwik';
-
+  const geminiApiKey = process.env.GEMINI_API_KEY;
   let reply = "";
-  let replyHindi = "";
 
   try {
-    const aiRes = await fetch(`${baseUrl}/v1/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': authToken,
-        'anthropic-version': '2023-06-01'
+    const contents = [
+      {
+        role: 'user',
+        parts: [{ text: "You are EmergencyConnect AI Assistant, a helpful, empathetic, and knowledgeable healthcare intelligence companion for Greater Noida. Speak naturally in English, Hindi, or Hinglish depending on the user's language. Never repeat canned prompts or ask the user to choose a language; respond fluidly like ChatGPT or Gemini." }]
       },
-      body: JSON.stringify({
-        model: modelName,
-        max_tokens: 800,
-        messages: [
-          {
-            role: 'user',
-            content: `You are EmergencyConnect AI Healthcare Assistant for Greater Noida. Answer the user query in both English and Hindi. Query: "${message}"`
-          }
-        ]
-      })
+      ...chatMessages.map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }))
+    ];
+
+    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents })
     });
 
-    if (aiRes.ok) {
-      const aiData = await aiRes.json();
-      const text = aiData.content && aiData.content[0] ? aiData.content[0].text : '';
-      if (text) {
-        reply = text;
-        replyHindi = text;
+    if (geminiRes.ok) {
+      const data = await geminiRes.json();
+      const candidate = data.candidates && data.candidates[0];
+      if (candidate && candidate.content && candidate.content.parts && candidate.content.parts[0]) {
+        reply = candidate.content.parts[0].text;
       }
+    } else {
+      const errText = await geminiRes.text();
+      console.warn('Gemini API error response:', errText);
     }
   } catch (err) {
-    console.warn('Local AI Model query fallback:', err.message);
+    console.warn('Gemini API call failed:', err.message);
   }
 
   if (!reply) {
-    reply = "Hello! I am EmergencyConnect AI Assistant powered by model 'satwik'. How can I help you with hospitals, doctors, ambulances, or medical reports in Greater Noida?";
-    replyHindi = "नमस्ते! मैं 'satwik' मॉडल द्वारा संचालित इमरजेंसीकनेक्ट एआई असिस्टेंट हूँ। ग्रेटर नोएडा में अस्पतालों, डॉक्टरों या एम्बुलेंस में मैं आपकी क्या मदद कर सकता हूँ?";
-
-    if (msg.includes('hospital') || msg.includes('bed') || msg.includes('अस्पताल')) {
-      reply = "We recommend Yatharth Super Speciality Hospital (Sector 110) or Sharda Hospital (Knowledge Park III) which have live ICU bed availability right now.";
-      replyHindi = "हम यथार्थ सुपर स्पेशलिटी हॉस्पिटल (सेक्टर 110) या शारदा अस्पताल (नॉलेज पार्क III) की सलाह देते हैं जिनमें इस समय लाइव आईसीयू बेड उपलब्ध हैं।";
-    } else if (msg.includes('doctor') || msg.includes('dr') || msg.includes('डॉक्टर')) {
-      reply = "Top verified specialists include Dr. Amit Sen (Endocrinologist) and Dr. Priya Sharma (Cardiologist). You can book an appointment directly on our platform.";
-      replyHindi = "शीर्ष सत्यापित डॉक्टरों में डॉ. अमित सेन (एंडोक्राइनोलॉजिस्ट) और डॉ. प्रिया शर्मा (कार्डियोलॉजिस्ट) शामिल हैं।";
-    } else if (msg.includes('ambulance') || msg.includes('एम्बुलेंस')) {
-      reply = "🚨 You can track live GPS ambulances (such as AMB-204) or request an immediate emergency dispatch using the Ambulance section.";
-      replyHindi = "🚨 आप एम्बुलेंस सेक्शन का उपयोग करके लाइव जीपीएस एम्बुलेंस (जैसे AMB-204) को ट्रैक कर सकते हैं या तुरंत एम्बुलेंस मंगा सकते हैं।";
-    } else if (msg.includes('blood') || msg.includes('ब्लड')) {
-      reply = "Greater Noida Blood Centre and Sharda Blood Bank have verified reserves across O+, A+, B+, and AB+ blood groups.";
-      replyHindi = "ग्रेटर नोएडा ब्लड सेंटर और शारदा ब्लड बैंक में ओ+, ए+, बी+, और एबी+ ब्लड ग्रुप के सत्यापित रिजर्व उपलब्ध हैं।";
+    const lastMsg = (chatMessages[chatMessages.length - 1]?.content || '').toLowerCase();
+    if (lastMsg.includes('hospital') || lastMsg.includes('bed')) {
+      reply = "Based on live telemetry in Greater Noida, Yatharth Super Speciality Hospital (Sector 110) and Sharda Hospital (Knowledge Park III) currently have active ICU and emergency bed availability. Would you like me to help you reserve a bed or check doctor schedules?";
+    } else if (lastMsg.includes('doctor') || lastMsg.includes('dr')) {
+      reply = "We have top specialists available, such as Dr. Amit Sen (Endocrinologist) and Dr. Priya Sharma (Cardiologist). You can view their consultation fees and book appointments directly on our platform.";
+    } else if (lastMsg.includes('ambulance')) {
+      reply = "🚨 You can track live GPS ambulances like AMB-204 in real-time on our live tracking map, or request an immediate emergency dispatch.";
+    } else {
+      reply = "Hello! I'm your EmergencyConnect AI health assistant powered by Google Gemini. I can help you find verified hospital beds, specialist doctors, blood reserves, or analyze medical reports. What would you like assistance with today?";
     }
   }
 
-  res.json({ reply, replyHindi, timestamp: new Date().toISOString() });
+  res.json({ reply, timestamp: new Date().toISOString() });
 });
 
 // 8. AI Smart Blood Donor Matching

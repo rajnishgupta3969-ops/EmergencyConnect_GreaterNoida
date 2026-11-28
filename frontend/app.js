@@ -1898,30 +1898,64 @@ function toggleAIChat() {
   }
 }
 
+let chatHistory = [];
+
 async function sendFloatingChat() {
   const input = document.getElementById('floatingChatInput');
   const log = document.getElementById('floatingChatLog');
   if (!input || !log || !input.value.trim()) return;
 
   const userMsg = input.value.trim();
-  log.innerHTML += `<p><strong>You:</strong> ${escapeHtml(userMsg)}</p>`;
+  chatHistory.push({ role: 'user', content: userMsg });
+
+  // Render User Bubble
+  log.innerHTML += `
+    <div style="display:flex;justify-content:flex-end;margin:8px 0">
+      <div style="background:var(--blue);color:#fff;padding:10px 14px;border-radius:14px 14px 0 14px;max-width:85%;font-size:13px;word-break:break-word">
+        ${escapeHtml(userMsg)}
+      </div>
+    </div>
+  `;
   input.value = '';
+  log.scrollTop = log.scrollHeight;
+
+  // Show typing indicator
+  const typingId = 'typing-' + Date.now();
+  log.innerHTML += `
+    <div id="${typingId}" style="display:flex;justify-content:flex-start;margin:8px 0">
+      <div style="background:#e2e8f0;color:#334155;padding:10px 14px;border-radius:14px 14px 14px 0;font-size:13px">
+        <em>AI is thinking...</em>
+      </div>
+    </div>
+  `;
   log.scrollTop = log.scrollHeight;
 
   try {
     const res = await fetch('/api/ai/chatbot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: userMsg })
+      body: JSON.stringify({ messages: chatHistory })
     });
     const data = await res.json();
 
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.remove();
+
+    const aiReply = data.reply || "I am here to assist you.";
+    chatHistory.push({ role: 'assistant', content: aiReply });
+
+    // Render AI Bubble
     log.innerHTML += `
-      <p style="color:var(--blue)"><strong>AI (EN):</strong> ${escapeHtml(data.reply)}</p>
-      <p style="color:#065f46"><strong>AI (HI):</strong> ${escapeHtml(data.replyHindi)}</p>
+      <div style="display:flex;justify-content:flex-start;margin:8px 0">
+        <div style="background:#f1f5f9;color:#0f172a;padding:10px 14px;border-radius:14px 14px 14px 0;max-width:85%;font-size:13px;word-break:break-word;border:1px solid #cbd5e1">
+          ${escapeHtml(aiReply)}
+        </div>
+      </div>
     `;
     log.scrollTop = log.scrollHeight;
   } catch (err) {
-    log.innerHTML += `<p style="color:var(--red)">Chat error: ${err.message}</p>`;
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.remove();
+    log.innerHTML += `<p style="color:var(--red);font-size:12px">Chat connection error.</p>`;
   }
 }
