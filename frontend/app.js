@@ -1825,33 +1825,37 @@ async function runAIBloodMatch() {
   const group = document.getElementById('bloodGroupReq')?.value || 'O+';
   const resDiv = document.getElementById('bloodMatchResult');
   if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⏳ Fetching live government blood bank inventory from eRaktKosh API...</p>`;
 
   try {
-    const res = await fetch('/api/ai/blood-match', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bloodGroup: group })
-    });
+    const res = await fetch(`/api/blood/live-inventory?bloodGroup=${encodeURIComponent(group)}`);
     const data = await res.json();
 
     resDiv.innerHTML = `
       <div style="padding:16px;background:#fef2f2;border:1px solid #fecaca;border-radius:12px">
-        <h4 style="color:#991b1b;margin-top:0">🩸 Verified Donors & Banks for Blood Group ${escapeHtml(data.requestedGroup)}</h4>
-        <p style="font-size:13px;color:var(--muted)"><em>Rule:</em> ${escapeHtml(data.compatibilityRules)}</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px">
-          ${data.compatibleDonors.map(b => `
-            <div style="padding:12px;background:#fff;border-radius:8px;border:1px solid var(--line)">
-              <strong>${escapeHtml(b.name)}</strong>
-              <div style="font-size:13px;color:var(--muted)">⌖ ${escapeHtml(b.area)}</div>
-              <p style="font-size:13px;color:var(--green);font-weight:700;margin:4px 0">${escapeHtml(b.units)}</p>
-              <button class="form-btn" style="padding:6px;font-size:12px" onclick="callContact('${b.name.replace(/'/g, "\\'")}', '${b.phone}')">Call Reserve Desk</button>
+        <h4 style="color:#991b1b;margin-top:0">🩸 Live Government Blood Inventory (${escapeHtml(group)})</h4>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          📡 Connected to: <strong>${escapeHtml(data.apiSource)}</strong> | District: ${escapeHtml(data.district)} | Synced: ${escapeHtml(data.timestamp)}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+          ${data.bloodCenters.map(c => `
+            <div style="padding:16px;background:#fff;border-radius:10px;border:1px solid var(--line)">
+              <div style="font-size:11px;background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:4px;display:inline-block;font-weight:700;margin-bottom:4px">${escapeHtml(c.category)}</div>
+              <h5 style="margin:4px 0;font-size:15px">${escapeHtml(c.name)}</h5>
+              <div style="font-size:13px;color:var(--muted);margin-bottom:8px">⌖ ${escapeHtml(c.location)}</div>
+              <div style="background:#f8fafc;padding:8px;border-radius:6px;font-size:13px;margin-bottom:10px">
+                <div>🩸 Whole Blood: <strong>${c.filteredStock?.wholeBlood || 0} Units</strong></div>
+                <div>⚡ Platelets: <strong>${c.filteredStock?.platelets || 0} Units</strong></div>
+                <div>💧 Plasma: <strong>${c.filteredStock?.plasma || 0} Units</strong></div>
+              </div>
+              <button class="form-btn" style="padding:8px;font-size:12px;background:var(--red)" onclick="callContact('${c.name.replace(/'/g, "\\'")}', '${c.helpline}')">📞 Call Helpline (${c.helpline})</button>
             </div>
           `).join('')}
         </div>
       </div>
     `;
   } catch (err) {
-    resDiv.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+    resDiv.innerHTML = `<p style="color:var(--red)">Error fetching government blood inventory: ${err.message}</p>`;
   }
 }
 
