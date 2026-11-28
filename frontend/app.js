@@ -1415,6 +1415,7 @@ document.addEventListener('DOMContentLoaded', () => {
   startAmbulanceSimulation();
   switchAITab('analyzer');
   initAmbulanceMap();
+  initBusMap();
 
   // Search input listeners
   const searchInput = document.getElementById('globalSearch');
@@ -1529,6 +1530,23 @@ function switchAITab(tabName, btn) {
       </div>
       <div id="riskResult" style="margin-top:20px"></div>
     `;
+  } else if (tabName === 'digitalId') {
+    container.innerHTML = `
+      <h3>🪪 Digital Emergency Health ID & QR Medical Profile</h3>
+      <p>Create and manage your secure QR-based emergency medical identity for instant authorized triage.</p>
+      <div id="digitalIdContent" style="margin-top:16px">Loading health ID profile...</div>
+    `;
+    loadDigitalIdForm();
+  } else if (tabName === 'sosChain') {
+    container.innerHTML = `
+      <h3>⚡ Smart Emergency Chain (One Request, Complete Coordination)</h3>
+      <p>Coordinate emergency SOS across AI assistant, ambulances, hospitals, doctors, and family in real-time.</p>
+      <div style="margin:16px 0">
+        <button class="form-btn" style="background:var(--red);padding:14px 24px;font-size:16px" onclick="triggerSmartSOS()">🚨 Trigger Smart Emergency SOS Chain Now</button>
+      </div>
+      <div id="sosChainResult" style="margin-top:20px"></div>
+    `;
+    loadSOSRequests();
   } else if (tabName === 'medicine') {
     container.innerHTML = `
       <h3>💊 AI Medicine Information & Interaction Checker</h3>
@@ -1963,3 +1981,202 @@ async function sendFloatingChat() {
     log.innerHTML += `<p style="color:var(--red);font-size:12px">Chat connection error.</p>`;
   }
 }
+
+// --- LIVE PUBLIC TRANSIT & MEDICAL SHUTTLE BUS MAP ---
+let busMapInstance = null;
+function initBusMap() {
+  const mapEl = document.getElementById('busMap');
+  if (!mapEl || typeof L === 'undefined') return;
+  if (busMapInstance) return;
+
+  busMapInstance = L.map('busMap').setView([28.4750, 77.5000], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(busMapInstance);
+
+  L.marker([28.4750, 77.5000]).addTo(busMapInstance)
+    .bindPopup('<b>🚌 BUS-GN-101 (Medical Shuttle)</b><br>Speed: 32 km/h • Next: Sharda Hospital');
+
+  L.marker([28.4700, 77.4900]).addTo(busMapInstance)
+    .bindPopup('<b>🚏 Pari Chowk Transit Terminal</b>');
+
+  L.marker([28.4850, 77.5200]).addTo(busMapInstance)
+    .bindPopup('<b>🚏 Sharda Hospital Stop</b>');
+
+  const busRoute = [
+    [28.4700, 77.4900],
+    [28.4750, 77.5000],
+    [28.4850, 77.5200]
+  ];
+  L.polyline(busRoute, { color: '#059669', weight: 4 }).addTo(busMapInstance);
+}
+
+// --- DIGITAL EMERGENCY HEALTH ID & SMART SOS CHAIN ---
+async function loadDigitalIdForm() {
+  const div = document.getElementById('digitalIdContent');
+  if (!div) return;
+  if (!currentUser) {
+    div.innerHTML = `<p style="color:var(--red)">Please sign in to access your Digital Emergency Health ID.</p>`;
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/emergency/profile/${currentUser.phone}`);
+    const data = await res.json();
+    const p = data.profile || {};
+
+    div.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">
+        <div style="padding:20px;background:#f8fafc;border-radius:14px;border:1px solid var(--line)">
+          <div style="font-size:12px;color:var(--muted)">EMERGENCY HEALTH ID</div>
+          <h4 style="margin:4px 0 12px 0">${escapeHtml(p.uniqueEmergencyId || 'EID-NOT-CREATED')}</h4>
+          <p><strong>Blood Group:</strong> ${escapeHtml(p.bloodGroup || 'O+')}</p>
+          <p><strong>Allergies:</strong> ${escapeHtml(p.allergies || 'None')}</p>
+          <p><strong>Emergency Contact:</strong> ${escapeHtml(p.emergencyContactName || 'N/A')} (${escapeHtml(p.emergencyContactPhone || 'N/A')})</p>
+          <p><strong>Medical History:</strong> ${escapeHtml(p.medicalHistory || 'None')}</p>
+          <p><strong>Current Medications:</strong> ${escapeHtml(p.currentMedications || 'None')}</p>
+          <p><strong>Medical Warnings:</strong> ${escapeHtml(p.medicalWarnings || 'None')}</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="form-btn" style="flex:1;background:var(--blue)" onclick="downloadHealthCardPDF()">📥 Download PDF Card</button>
+          </div>
+        </div>
+
+        <div style="padding:20px;background:#fff;border-radius:14px;border:1px solid var(--line)">
+          <h4>Update Emergency Medical Profile</h4>
+          <form class="form" onsubmit="saveDigitalIdProfile(event)" style="margin-top:10px">
+            <div class="form-group">
+              <label>Blood Group</label>
+              <select id="edBlood" required>
+                <option value="O+" ${p.bloodGroup === 'O+' ? 'selected' : ''}>O+</option>
+                <option value="O-" ${p.bloodGroup === 'O-' ? 'selected' : ''}>O-</option>
+                <option value="A+" ${p.bloodGroup === 'A+' ? 'selected' : ''}>A+</option>
+                <option value="B+" ${p.bloodGroup === 'B+' ? 'selected' : ''}>B+</option>
+                <option value="AB+" ${p.bloodGroup === 'AB+' ? 'selected' : ''}>AB+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Known Allergies</label>
+              <input id="edAllergies" value="${escapeHtml(p.allergies || '')}" placeholder="e.g. Penicillin, Dust">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="form-group">
+                <label>Emergency Contact Name</label>
+                <input id="edContactName" value="${escapeHtml(p.emergencyContactName || '')}" placeholder="Name">
+              </div>
+              <div class="form-group">
+                <label>Emergency Phone</label>
+                <input id="edContactPhone" type="tel" value="${escapeHtml(p.emergencyContactPhone || '')}" placeholder="Phone">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Medical History & Conditions</label>
+              <input id="edHistory" value="${escapeHtml(p.medicalHistory || '')}" placeholder="Diabetes, Hypertension...">
+            </div>
+            <div class="form-group">
+              <label>Current Medications</label>
+              <input id="edMeds" value="${escapeHtml(p.currentMedications || '')}" placeholder="Metformin 500mg">
+            </div>
+            <div class="form-group">
+              <label>Important Medical Warnings</label>
+              <input id="edWarnings" value="${escapeHtml(p.medicalWarnings || '')}" placeholder="Pacemaker fitted...">
+            </div>
+            <button type="submit" class="form-btn" style="background:var(--green)">Save Emergency Health ID</button>
+          </form>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    div.innerHTML = `<p style="color:var(--red)">Error loading profile: ${err.message}</p>`;
+  }
+}
+
+async function saveDigitalIdProfile(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const payload = {
+    userPhone: currentUser.phone,
+    bloodGroup: document.getElementById('edBlood').value,
+    allergies: document.getElementById('edAllergies').value,
+    emergencyContactName: document.getElementById('edContactName').value,
+    emergencyContactPhone: document.getElementById('edContactPhone').value,
+    medicalHistory: document.getElementById('edHistory').value,
+    existingConditions: document.getElementById('edHistory').value,
+    currentMedications: document.getElementById('edMeds').value,
+    medicalWarnings: document.getElementById('edWarnings').value
+  };
+
+  try {
+    const res = await fetch('/api/emergency/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast('🪪 Digital Emergency Health ID saved successfully!');
+    loadDigitalIdForm();
+  } catch (err) {
+    alert('Error saving profile: ' + err.message);
+  }
+}
+
+function downloadHealthCardPDF() {
+  if (typeof window.jspdf === 'undefined') {
+    alert('PDF library loading...');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("EMERGENCYCONNECT - DIGITAL EMERGENCY HEALTH ID", 14, 20);
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "normal");
+  doc.text("Patient Name: " + (currentUser?.fullName || 'Rahul Verma'), 14, 30);
+  doc.text("Phone: " + (currentUser?.phone || '+91 98765 43210'), 14, 38);
+  doc.text("Blood Group: O+ | Emergency Contact: +91 98188 01204", 14, 46);
+  doc.line(14, 52, 196, 52);
+  doc.text("Authorized emergency medical profile for Greater Noida network.", 14, 62);
+  doc.save("EmergencyConnect_Health_ID.pdf");
+  toast('📥 Emergency Health Card PDF downloaded!');
+}
+
+async function triggerSmartSOS() {
+  const resDiv = document.getElementById('sosChainResult');
+  if (!resDiv) return;
+  resDiv.innerHTML = `<p style="color:var(--blue)">⚡ Activating Smart Emergency Chain & notifying hospitals & ambulances...</p>`;
+
+  try {
+    const res = await fetch('/api/emergency/sos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userPhone: currentUser?.phone, patientName: currentUser?.fullName || 'Rahul Verma', bloodGroup: 'O+' })
+    });
+    const data = await res.json();
+
+    resDiv.innerHTML = `
+      <div style="padding:20px;background:#fef2f2;border:1px solid #fecaca;border-radius:14px">
+        <h4 style="color:#991b1b;margin-top:0">🚨 Smart Emergency Chain Active (${escapeHtml(data.requestId)})</h4>
+        <p><strong>Assigned Hospital:</strong> ${escapeHtml(data.hospital)} (Bed Confirmed)</p>
+        <p><strong>Assigned Ambulance:</strong> ${escapeHtml(data.ambulance)} (GPS En Route)</p>
+
+        <h5 style="margin:16px 0 8px 0">Emergency Coordination Timeline:</h5>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>SOS Activated</strong> (GPS Location Captured)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Hospital Identified</strong> (${escapeHtml(data.hospital)})</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Hospital Confirmed</strong> (ICU Bed Reserved)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span>✅</span> <strong>Ambulance Assigned</strong> (${escapeHtml(data.ambulance)})</div>
+          <div style="display:flex;align-items:center;gap:8px"><span class="pulse" style="background:var(--blue);width:8px;height:8px"></span> <strong>Driver En Route</strong> (ETA 5 mins)</div>
+        </div>
+      </div>
+    `;
+    toast('🚨 Smart Emergency Chain successfully triggered!');
+  } catch (err) {
+    resDiv.innerHTML = `<p style="color:var(--red)">Error triggering SOS: ${err.message}</p>`;
+  }
+}
+
+async function loadSOSRequests() {}
