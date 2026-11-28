@@ -234,16 +234,25 @@ app.post('/api/auth/login', (req, res) => {
   if (!identifier || !password) {
     return res.status(400).json({ error: 'Identifier and password are required.' });
   }
-  db.get(`SELECT * FROM users WHERE phone = ? OR email = ?`, [identifier, identifier], async (err, user) => {
+  db.get(`SELECT u.*, ep.bloodGroup FROM users u LEFT JOIN emergency_profiles ep ON u.phone = ep.userPhone WHERE u.phone = ? OR u.email = ?`, [identifier, identifier], async (err, user) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!user) return res.status(401).json({ error: 'Invalid credentials.' });
+    if (!user) return res.status(401).json({ error: 'Account not found. Please check your phone/email or create a new account.' });
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ error: 'Invalid credentials.' });
+    if (!isMatch) return res.status(401).json({ error: 'Invalid password.' });
 
     db.run(`INSERT INTO audit_logs (action, details) VALUES (?, ?)`, ['LOGIN', `User logged in: ${user.phone}`]);
     res.json({
       message: 'Login successful!',
-      user: { id: user.id, fullName: user.fullName, age: user.age, gender: user.gender, phone: user.phone, email: user.email, profilePhoto: user.profilePhoto }
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        age: user.age,
+        gender: user.gender,
+        phone: user.phone,
+        email: user.email,
+        profilePhoto: user.profilePhoto,
+        bloodGroup: user.bloodGroup || 'O+'
+      }
     });
   });
 });
