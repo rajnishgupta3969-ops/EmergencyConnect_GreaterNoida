@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EmergencyConnect • Greater Noida | Real-Time Healthcare Network</title>
+  <meta name="description" content="Live healthcare emergency coordination platform for Greater Noida. Real-time hospital bed availability, doctor appointments, blood bank search, and ambulance dispatch.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Ambient Gradient Orbs -->
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+
+  <!-- Header & Navigation -->
+  <header class="topbar">
+    <a class="brand" href="javascript:void(0)" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Go to top">
+      <span class="brandmark">✚</span>
+      <span>Emergency<span class="accent">Connect</span></span>
+    </a>
+
+    <nav>
+      <a href="#hospitals">Hospitals</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#blood">Blood Bank</a>
+      <a href="#ambulance">Ambulance</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="soundToggleBtn" class="icon-btn" onclick="toggleSound()" title="Toggle Sound Alerts" aria-label="Toggle Sound">
+        🔊
+      </button>
+
+      <button class="tracker-btn" onclick="openModal('tracker')" title="View Active Requests">
+        <span>📋 Tracker</span>
+        <span class="tracker-badge">0</span>
+      </button>
+
+      <button id="signinBtn" class="ghost" onclick="openModal('login')">Sign in</button>
+
+      <button class="mobile-toggle" onclick="toggleMobileMenu()" aria-label="Toggle Mobile Menu">☰</button>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Menu -->
+  <div id="mobileDrawer" class="mobile-drawer">
+    <a href="#hospitals" onclick="closeMobileMenu()">🏥 Hospitals & Beds</a>
+    <a href="#doctors" onclick="closeMobileMenu()">👨‍⚕️ Doctors & Specialists</a>
+    <a href="#blood" onclick="closeMobileMenu()">🩸 Blood Network & Compatibility</a>
+    <a href="#ambulance" onclick="closeMobileMenu()">🚑 Ambulance Dispatch</a>
+    <button class="emergency" style="margin-top: 10px; width: 100%; justify-content: center;" onclick="closeMobileMenu(); openModal('emergency')">
+      <span>⚡</span> Emergency SOS
+    </button>
+  </div>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="pulse"></span> LIVE HEALTHCARE NETWORK · GREATER NOIDA
+        </div>
+        <h1>Find help.<br><em>Faster.</em> When it matters.</h1>
+        <p>One unified network to discover nearby hospitals, available ICU beds, doctors, verified blood banks, and live ambulance dispatch across Greater Noida.</p>
+        
+        <div class="hero-actions">
+          <button class="emergency" onclick="openModal('emergency')">
+            <span>⚡</span> Emergency SOS
+          </button>
+          <button class="secondary" onclick="scrollToId('hospitals')">
+            Find a Hospital →
+          </button>
+        </div>
+
+        <div class="trust-row">
+          <span>✓ 100% Verified Providers</span>
+          <span>↻ Live Resource Signals</span>
+          <span>⌖ Greater Noida First</span>
+        </div>
+      </div>
+
+      <div class="radar-wrap">
+        <div class="radar" title="Interactive Radar - Click any blip for details">
+          <!-- Movie-Style Sonar Waves -->
+          <div class="sonar-wave w1"></div>
+          <div class="sonar-wave w2"></div>
+          <div class="sonar-wave w3"></div>
+
+          <!-- Rotating Movie Radar Sweep & Laser Beam -->
+          <div class="radar-sweep"></div>
+
+          <!-- Radar Distance Rings -->
+          <div class="radar-ring r1"><span class="ring-label">1km</span></div>
+          <div class="radar-ring r2"><span class="ring-label">3km</span></div>
+          <div class="radar-ring r3"><span class="ring-label">5km</span></div>
+          
+          <!-- Crosshairs -->
+          <div class="radar-axis-x"></div>
+          <div class="radar-axis-y"></div>
+
+          <!-- Interactive Target Blips -->
+          <span class="map-dot d1" onclick="openModal('bed', 'Yatharth Super Speciality Hospital')" title="Yatharth Super Speciality Hospital (4.2 km)">🏥</span>
+          <span class="map-dot d2" onclick="openModal('ambulance', 'AMB-204 (Advanced Life Support)')" title="AMB-204 Live Fleet (2.8 km)">🚑</span>
+          <span class="map-dot d3" onclick="openModal('blood', 'Greater Noida Blood Centre')" title="Greater Noida Blood Centre (4.8 km)">🩸</span>
+          <span class="map-dot d4" onclick="openModal('emergency')" title="Emergency SOS Signal (Active)">🚨</span>
+          
+          <div class="radar-center" onclick="openModal('emergency')" title="Click for Emergency Help">
+            <span class="radar-crosshair">⌖</span>
+          </div>
+        </div>
+        <div class="radar-label">
+          <strong>Interactive Resource Pulse</strong>
+          <small><span class="pulse" style="background:#06b6d4;width:6px;height:6px"></span> Live Greater Noida Radar Scanner</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Telemetry Stats -->
+    <section class="telemetry-row">
+      <div class="telemetry-item">
+        <div class="telemetry-icon" style="color:var(--green)">🛏️</div>
+        <div class="telemetry-data">
+          <b id="statBeds">62</b>
+          <small>Available Beds</small>
+        </div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-icon" style="color:var(--blue)">🚑</div>
+        <div class="telemetry-data">
+          <b>8 Live</b>
+          <small>Active Ambulances</small>
+        </div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-icon" style="color:var(--red)">🩸</div>
+        <div class="telemetry-data">
+          <b>202 Units</b>
+          <small>Blood in Reserve</small>
+        </div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-icon" style="color:var(--cyan)">⏱️</div>
+        <div class="telemetry-data">
+          <b>&lt; 7 Min</b>
+          <small>Avg Dispatch ETA</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Actions Grid -->
+    <section class="quick-grid">
+      <button class="quick emergency-card" onclick="openModal('emergency')">
+        <b>🚨</b>
+        <span>
+          <strong>Emergency SOS</strong>
+          <small>Fast 1-tap dispatch & 112</small>
+        </span>
+      </button>
+      <button class="quick" onclick="openModal('bed')">
+        <b>🏥</b>
+        <span>
+          <strong>Request Bed</strong>
+          <small>ICU, General, Emergency</small>
+        </span>
+      </button>
+      <button class="quick" onclick="scrollToId('doctors')">
+        <b>👨‍⚕️</b>
+        <span>
+          <strong>Find Doctor</strong>
+          <small>Specialists & Consultants</small>
+        </span>
+      </button>
+      <button class="quick" onclick="scrollToId('blood')">
+        <b>🩸</b>
+        <span>
+          <strong>Find Blood</strong>
+          <small>Real-time Compatibility</small>
+        </span>
+      </button>
+    </section>
+
+    <!-- Universal Real-time Search -->
+    <section id="searchSection" class="search-panel">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="globalSearch" placeholder="Search hospitals, 'ICU bed', 'cardiologist', 'O+ blood', 'ambulance'…" autocomplete="off">
+        <button id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()" title="Clear Search">✕</button>
+        <button class="search-submit-btn" onclick="globalSearch()">Search</button>
+      </div>
+      <div class="search-hints">
+        <span>Popular Quick Searches:</span>
+        <button onclick="setSearch('ICU')">ICU Beds</button>
+        <button onclick="setSearch('Cardiologist')">Cardiologist</button>
+        <button onclick="setSearch('O+')">O+ Blood</button>
+        <button onclick="setSearch('emergency')">24×7 Emergency</button>
+        <button onclick="setSearch('Ambulance')">Ambulances</button>
+        <button onclick="setSearch('Pediatrician')">Pediatrician</button>
+      </div>
+    </section>
+
+    <!-- Hospitals Section -->
+    <section id="hospitals" class="section">
+      <div class="section-head">
+        <div>
+          <div class="kicker">LOCAL DIRECTORY</div>
+          <h2>Hospitals Around You</h2>
+        </div>
+        <button class="outline" onclick="resetHospitalFilter()">View all hospitals →</button>
+      </div>
+
+      <div class="filter-row">
+        <button class="filter active" onclick="filterHospitals('all', this)">All</button>
+        <button class="filter" onclick="filterHospitals('emergency', this)">24×7 Emergency</button>
+        <button class="filter" onclick="filterHospitals('icu', this)">ICU Available</button>
+        <button class="filter" onclick="filterHospitals('govt', this)">Government (GIMS)</button>
+        <button class="filter" onclick="filterHospitals('private', this)">Private Speciality</button>
+      </div>
+
+      <div id="hospitalGrid" class="cards">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Doctors Section -->
+    <section id="doctors" class="section alt">
+      <div class="section-head">
+        <div>
+          <div class="kicker">EXPERT ACCESS</div>
+          <h2>Talk to the Right Doctor</h2>
+        </div>
+        <button class="outline" onclick="openModal('problem')">Symptom Checker & Triage →</button>
+      </div>
+
+      <div id="doctorGrid" class="cards">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Blood Network & Interactive Compatibility -->
+    <section id="blood" class="section">
+      <div class="blood-banner">
+        <div>
+          <div class="kicker">BLOOD NETWORK</div>
+          <h2>Need Blood? Find a Verified Source.</h2>
+          <p>Search by blood group and component. Stock units are updated directly by blood banks in Greater Noida.</p>
+        </div>
+        <button class="blood-btn" onclick="openModal('blood')">Request Blood Units →</button>
+      </div>
+
+      <!-- Interactive Blood Compatibility Calculator -->
+      <div id="compatTool" class="compatibility-box">
+        <!-- Injected dynamically by app.js -->
+      </div>
+
+      <div id="bloodGrid" class="cards">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Ambulance Section & Live Dispatch Simulation -->
+    <section id="ambulance" class="section alt">
+      <div class="section-head">
+        <div>
+          <div class="kicker">RAPID MOBILITY</div>
+          <h2>Ambulances Ready to Respond</h2>
+        </div>
+        <button class="outline" onclick="openModal('ambulance')">Request Emergency Ambulance →</button>
+      </div>
+
+      <!-- Live Dispatch Route Simulator Card -->
+      <div class="dispatch-sim-card">
+        <div class="sim-header">
+          <div>
+            <h3 style="margin:0; font-size:18px">Active Vehicle GPS Simulation: AMB-204</h3>
+            <p style="margin:4px 0 0; font-size:13px; color:var(--muted)">Route: Pari Chowk Hub → Knowledge Park Patient Pickup</p>
+          </div>
+          <span class="sim-status-badge enroute">
+            <span class="pulse" style="background:#2563eb"></span> GPS Live Tracking
+          </span>
+        </div>
+
+        <div class="sim-route-box">
+          <div class="sim-route-track">
+            <div class="sim-route-line"></div>
+            <div id="simProgressBar" class="sim-route-progress"></div>
+
+            <div class="sim-checkpoint passed">
+              <div class="sim-checkpoint-dot">✓</div>
+              <small>Dispatched</small>
+            </div>
+            <div class="sim-checkpoint current">
+              <div class="sim-checkpoint-dot">●</div>
+              <small>En Route</small>
+            </div>
+            <div class="sim-checkpoint">
+              <div class="sim-checkpoint-dot">3</div>
+              <small>Near Pickup</small>
+            </div>
+            <div class="sim-checkpoint">
+              <div class="sim-checkpoint-dot">4</div>
+              <small>Arrived</small>
+            </div>
+
+            <div id="simVehicle" class="sim-vehicle-marker">🚑</div>
+          </div>
+
+          <div class="sim-metrics-bar">
+            <div class="sim-metric">
+              <b id="simEta">5:45 min</b>
+              <small>Estimated ETA</small>
+            </div>
+            <div class="sim-metric">
+              <b id="simDist">2.4 km</b>
+              <small>Distance Remaining</small>
+            </div>
+            <div class="sim-metric">
+              <b>48 km/h</b>
+              <small>Vehicle Speed</small>
+            </div>
+            <div class="sim-metric">
+              <b>Vikram Yadav</b>
+              <small>Driver On Call</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ambulanceGrid" class="cards">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how">
+      <div class="kicker">DESIGNED FOR PRESSURE</div>
+      <h2>Three Taps From a Plan.</h2>
+      <div class="steps">
+        <div>
+          <span>01</span>
+          <h3>Tell Us</h3>
+          <p>Choose an emergency, specific hospital bed, doctor specialty, or blood group requirement.</p>
+        </div>
+        <div>
+          <span>02</span>
+          <h3>Match</h3>
+          <p>Real-time algorithms identify nearest available providers, current live stock, and response times.</p>
+        </div>
+        <div>
+          <span>03</span>
+          <h3>Connect</h3>
+          <p>Instant reservation, direct paramedic call, GPS directions, and digital confirmation pass.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <div class="brand">
+        <span class="brandmark">✚</span>
+        <span>Emergency<span style="color:var(--red)">Connect</span></span>
+      </div>
+      <p>Greater Noida 24×7 Emergency Healthcare Coordination Platform Prototype.</p>
+      <small>
+        ⚠ <strong>Emergency Disclaimer:</strong> If you or someone around you is in an immediate, life-threatening situation, dial <b>112</b> (Police & Emergency) or <b>108</b> (National Ambulance Service) immediately. This platform is a demonstration of real-time healthcare telemetry and dispatch coordination.
+      </small>
+    </footer>
+  </main>
+
+  <!-- Floating Emergency SOS Button -->
+  <button class="floating-sos" onclick="openModal('emergency')">
+    <span>⚡</span> Emergency SOS
+  </button>
+
+  <!-- Universal Interactive Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <button class="close" onclick="closeModal()" aria-label="Close modal">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

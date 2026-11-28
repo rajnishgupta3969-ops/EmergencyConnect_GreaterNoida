@@ -286,6 +286,17 @@ const bloodCompatibility = {
   "AB+": { gives: ["AB+"], receives: ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] }
 };
 
+// --- SECURITY HELPER ---
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 // --- STATE MANAGEMENT ---
 let activeRequests = JSON.parse(localStorage.getItem('ec_requests') || '[]');
 let currentUser = JSON.parse(localStorage.getItem('ec_user') || 'null');
@@ -318,7 +329,7 @@ function updateAuthUI() {
   const signinBtn = document.getElementById('signinBtn');
   if (!signinBtn) return;
   if (currentUser && currentUser.phone) {
-    signinBtn.innerHTML = `👤 ${currentUser.name || 'Demo User'}`;
+    signinBtn.innerHTML = `👤 ${escapeHtml(currentUser.name || 'Demo User')}`;
     signinBtn.onclick = () => openModal('profile');
   } else {
     signinBtn.innerHTML = 'Sign in';
@@ -1007,14 +1018,34 @@ function openModal(type, arg = '') {
       <h2>Profile Overview</h2>
       <p>Signed in as verified patient user.</p>
       <div style="margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid var(--line)">
-        <p><strong>Name:</strong> ${currentUser?.name || 'Rahul Verma'}</p>
-        <p><strong>Phone:</strong> ${currentUser?.phone || '+91 98765 43210'}</p>
+        <p><strong>Name:</strong> ${escapeHtml(currentUser?.name || 'Rahul Verma')}</p>
+        <p><strong>Phone:</strong> ${escapeHtml(currentUser?.phone || '+91 98765 43210')}</p>
         <p><strong>Region:</strong> Greater Noida, Uttar Pradesh</p>
         <p><strong>Active Requests:</strong> ${activeRequests.length}</p>
       </div>
       <div style="display:flex;gap:10px">
         <button class="form-btn" style="background:#ef4444;flex:1" onclick="logout()">Sign Out</button>
         <button class="form-btn" style="flex:1" onclick="closeModal()">Done</button>
+      </div>
+    `;
+  } else if (type === 'contactInfo') {
+    const contactName = arg.name || 'Clinic / Provider';
+    const contactPhone = arg.phone || '+91 120 234 5000';
+    html = `
+      <div class="kicker">CLINIC CONTACT DETAILS</div>
+      <h2>${escapeHtml(contactName)}</h2>
+      <p>Direct telephone coordination number:</p>
+
+      <div style="margin:20px 0;padding:24px;background:#f8fafc;border-radius:12px;border:1px solid var(--line);text-align:center">
+        <div style="font-size:26px;font-weight:700;color:var(--red);letter-spacing:0.5px;margin-bottom:8px">${escapeHtml(contactPhone)}</div>
+        <div style="font-size:13px;color:var(--muted)">Verified 24×7 Specialist & Clinic Desk</div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <a href="tel:${contactPhone.replace(/\s+/g, '')}" class="form-btn" style="text-align:center;text-decoration:none;flex:1;background:var(--green)">
+          📞 Dial Number
+        </a>
+        <button class="form-btn" style="flex:1" onclick="closeModal()">Close</button>
       </div>
     `;
   }
@@ -1034,10 +1065,10 @@ function closeModal() {
 
 function handleBedSubmit(e) {
   e.preventDefault();
-  const hospital = document.getElementById('bedHospitalSelect').value;
-  const patient = document.getElementById('bedPatientName').value;
-  const bedType = document.getElementById('bedTypeSelect').value;
-  const priority = document.getElementById('bedPrioritySelect').value;
+  const hospital = escapeHtml(document.getElementById('bedHospitalSelect').value);
+  const patient = escapeHtml(document.getElementById('bedPatientName').value);
+  const bedType = escapeHtml(document.getElementById('bedTypeSelect').value);
+  const priority = escapeHtml(document.getElementById('bedPrioritySelect').value);
 
   const ticketId = `BED-${Math.floor(10000 + Math.random() * 89999)}`;
   activeRequests.unshift({
@@ -1058,9 +1089,9 @@ function handleBedSubmit(e) {
 
 function handleAmbulanceSubmit(e) {
   e.preventDefault();
-  const pickup = document.getElementById('ambPickup').value;
-  const patient = document.getElementById('ambPatient').value;
-  const ambType = document.getElementById('ambTypeSelect').value;
+  const pickup = escapeHtml(document.getElementById('ambPickup').value);
+  const patient = escapeHtml(document.getElementById('ambPatient').value);
+  const ambType = escapeHtml(document.getElementById('ambTypeSelect').value);
 
   const ticketId = `AMB-${Math.floor(10000 + Math.random() * 89999)}`;
   activeRequests.unshift({
@@ -1082,10 +1113,10 @@ function handleAmbulanceSubmit(e) {
 
 function handleBloodSubmit(e) {
   e.preventDefault();
-  const center = document.getElementById('bloodCenterSelect').value;
-  const group = document.getElementById('bloodGroupReq').value;
-  const units = document.getElementById('bloodUnits').value;
-  const hosp = document.getElementById('bloodDeliveryHosp').value;
+  const center = escapeHtml(document.getElementById('bloodCenterSelect').value);
+  const group = escapeHtml(document.getElementById('bloodGroupReq').value);
+  const units = escapeHtml(document.getElementById('bloodUnits').value);
+  const hosp = escapeHtml(document.getElementById('bloodDeliveryHosp').value);
 
   const ticketId = `BLD-${Math.floor(10000 + Math.random() * 89999)}`;
   activeRequests.unshift({
@@ -1106,10 +1137,10 @@ function handleBloodSubmit(e) {
 
 function handleAppointmentSubmit(e) {
   e.preventDefault();
-  const doc = document.getElementById('docSelect').value;
-  const patient = document.getElementById('docPatient').value;
-  const date = document.getElementById('docDate').value;
-  const mode = document.getElementById('docMode').value;
+  const doc = escapeHtml(document.getElementById('docSelect').value);
+  const patient = escapeHtml(document.getElementById('docPatient').value);
+  const date = escapeHtml(document.getElementById('docDate').value);
+  const mode = escapeHtml(document.getElementById('docMode').value);
 
   const ticketId = `APT-${Math.floor(10000 + Math.random() * 89999)}`;
   activeRequests.unshift({
@@ -1130,8 +1161,8 @@ function handleAppointmentSubmit(e) {
 
 function handleLoginSubmit(e) {
   e.preventDefault();
-  const phone = document.getElementById('loginPhone').value;
-  const name = document.getElementById('loginName').value;
+  const phone = escapeHtml(document.getElementById('loginPhone').value);
+  const name = escapeHtml(document.getElementById('loginName').value);
 
   currentUser = { phone, name };
   localStorage.setItem('ec_user', JSON.stringify(currentUser));
@@ -1183,8 +1214,7 @@ function openDirections(name) {
 
 function callContact(name, phone) {
   playSound('click');
-  toast(`📞 Dialing ${name} (${phone})...`);
-  window.location.href = `tel:${phone.replace(/\s+/g, '')}`;
+  openModal('contactInfo', { name, phone });
 }
 
 // --- TOAST NOTIFICATIONS ---
