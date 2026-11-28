@@ -28,6 +28,7 @@
       <a href="#doctors">Doctors</a>
       <a href="#blood">Blood Bank</a>
       <a href="#ambulance">Ambulance</a>
+      <a href="#aiHub" style="color:var(--green);font-weight:700">🤖 AI Health Hub</a>
     </nav>
 
     <div class="topbar-actions">
@@ -55,6 +56,7 @@
     <a href="#doctors" onclick="closeMobileMenu()">👨‍⚕️ Doctors & Specialists</a>
     <a href="#blood" onclick="closeMobileMenu()">🩸 Blood Network & Compatibility</a>
     <a href="#ambulance" onclick="closeMobileMenu()">🚑 Ambulance Dispatch</a>
+    <a href="#aiHub" onclick="closeMobileMenu()" style="color:var(--green);font-weight:700">🤖 AI Health Hub & Tools</a>
     <button class="emergency" style="margin-top: 10px; width: 100%; justify-content: center;" onclick="closeMobileMenu(); openModal('emergency')">
       <span>⚡</span> Emergency SOS
     </button>
@@ -333,6 +335,34 @@
       </div>
 
       <div id="ambulanceGrid" class="cards">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- AI Health Assistant Hub (8 Intelligent Modules) -->
+    <section id="aiHub" class="section alt">
+      <div class="section-head">
+        <div>
+          <div class="kicker">ARTIFICIAL INTELLIGENCE HEALTHCARE</div>
+          <h2>AI Health Assistant & Intelligence Hub</h2>
+          <p>Advanced diagnostic report OCR parsing, smart hospital matching, emergency risk triage, and multilingual assistance.</p>
+        </div>
+      </div>
+
+      <!-- AI Modules Navigation Tabs -->
+      <div class="filter-row" style="margin-bottom:24px;flex-wrap:wrap">
+        <button class="filter active" onclick="switchAITab('analyzer', this)">📄 AI Report Analyzer</button>
+        <button class="filter" onclick="switchAITab('hospital', this)">🏥 Best Hospital AI</button>
+        <button class="filter" onclick="switchAITab('doctor', this)">👨‍⚕️ Specialist Match</button>
+        <button class="filter" onclick="switchAITab('risk', this)">🚨 Emergency Triage</button>
+        <button class="filter" onclick="switchAITab('medicine', this)">💊 Medicine Checker</button>
+        <button class="filter" onclick="switchAITab('chatbot', this)">💬 Multilingual Chatbot</button>
+        <button class="filter" onclick="switchAITab('dashboard', this)">👤 Health Dashboard</button>
+        <button class="filter" onclick="switchAITab('blood', this)">🩸 Smart Blood Match</button>
+      </div>
+
+      <!-- AI Tab Contents -->
+      <div id="aiTabContent" style="background:#fff;padding:24px;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow)">
         <!-- Injected dynamically by app.js -->
       </div>
     </section>
